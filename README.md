@@ -2,9 +2,9 @@
 
 **▶ 開啟 App / Open the app: https://dixonary-muse.github.io/orientation-lock-camera/**
 
-揀直式 9:16 或橫式 16:9，viewfinder 框形同輸出尺寸就鎖定：電話點拎、轉得幾快、錄影中途轉向都唔會變，成個框即時跟住地平線保持水平，另有數碼模擬雲台同全螢幕。唔使安裝，手機瀏覽器直接開就用得；亦可以安裝做 PWA。版本 v20261231b。
+揀直式 9:16 或橫式 16:9，viewfinder 框形同輸出尺寸就鎖定：電話點拎、轉得幾快、錄影中途轉向都唔會變，成個框即時跟住地平線保持水平，另有數碼模擬雲台同全螢幕。唔使安裝，手機瀏覽器直接開就用得；亦可以安裝做 PWA。版本 v20261231c。
 
-Pick portrait 9:16 or landscape 16:9 and the viewfinder frame and output size stay locked: however the phone is held, however fast it flips, even rotating mid-recording, nothing changes — the whole frame counter-rotates in real time to stay level with the horizon, with a digital simulated gimbal and full screen. No installation needed; it can also be installed as a PWA. Version v20261231b.
+Pick portrait 9:16 or landscape 16:9 and the viewfinder frame and output size stay locked: however the phone is held, however fast it flips, even rotating mid-recording, nothing changes — the whole frame counter-rotates in real time to stay level with the horizon, with a digital simulated gimbal and full screen. No installation needed; it can also be installed as a PWA. Version v20261231c.
 
 呢個 GitHub 版係 Muse 版 v2026.12.31-4 嘅原樣移植：介面、版面、viewfinder、控制、文字、預設值（格線開、雲台強度 70%）同水平／雲台數學完全一樣，唔係重新實作。分別只限平台層面：PWA manifest／圖示、CSP／referrer、service worker、安全區間距、localStorage 儲存同 GitHub 版本號格式。應 Dixon 要求跟足 Muse 版，呢個 app 冇加小／中／大字體掣。
 

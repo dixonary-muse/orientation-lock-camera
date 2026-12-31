@@ -3,13 +3,13 @@
    offline. Everything is on-device; there are no external requests
    and no live/private data to cache. Shared origin: cleanup deletes
    ONLY this app's own-prefix caches, never sibling apps' shells. */
-var CACHE = "orientation-lock-camera-v20261231b";
+var CACHE = "orientation-lock-camera-v20261231c";
 var SHELL = [
   "./",
   "./index.html",
   "./manifest.webmanifest",
-  "./assets/style.css?v=20261231b",
-  "./assets/app.js?v=20261231b",
+  "./assets/style.css?v=20261231c",
+  "./assets/app.js?v=20261231c",
   "./assets/favicon.svg",
   "./assets/icons/icon-192.png",
   "./assets/icons/icon-512.png",
