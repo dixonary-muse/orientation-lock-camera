@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8" />
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'" />
+<meta name="referrer" content="strict-origin-when-cross-origin" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="dark" />
+<meta name="description" content="方向鎖定相機：揀直式 9:16 或橫式 16:9，viewfinder 框形同輸出尺寸鎖定，電話點拎、傾斜幾多都保持水平，另有數碼模擬雲台同全螢幕，中英文介面。Orientation Lock Camera: pick portrait 9:16 or landscape 16:9 and the viewfinder frame and output size stay locked and level however the phone is held or tilted, with a digital simulated gimbal and full screen. Bilingual Chinese/English." />
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml" />
+<link rel="manifest" href="manifest.webmanifest" />
+<meta name="theme-color" content="#05080f" />
+<link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="鎖定相機" />
+<title>方向鎖定相機 Orientation Lock Camera</title>
+<link rel="preload" href="assets/style.css?v=20261231a" as="style" />
+<link rel="stylesheet" href="assets/style.css?v=20261231a" />
+<link rel="preload" href="assets/app.js?v=20261231a" as="script" />
+<script src="assets/app.js?v=20261231a" defer></script>
+</head>
+<body>
+<div id="app">
+  <header id="topbar">
+    <span id="titleTxt" data-i18n="title"></span>
+    <span id="versionChip" class="chip">v20261231a</span>
+    <span class="spacer"></span>
+    <button id="langBtn" class="chip" aria-label="Language / 語言"></button>
+    <button id="helpBtn" class="chip" data-i18n="help"></button>
+  </header>
+
+  <main id="stage">
+    <div id="frameWrap">
+      <canvas id="viewCanvas" width="1080" height="1920"></canvas>
+      <div id="gridOverlay" hidden></div>
+      <div id="horizonLine"><span id="tiltTxt"></span></div>
+      <div class="corner tl"></div><div class="corner tr"></div>
+      <div class="corner bl"></div><div class="corner br"></div>
+      <span id="lockBadge" class="badge"></span>
+      <span id="gimbalBadge" class="badge" hidden></span>
+      <div id="offsetBox" hidden><i id="offsetDot"></i></div>
+      <span id="recBadge" class="badge" hidden><i></i><span id="recTime">00:00</span></span>
+    </div>
+
+    <section id="idleCard">
+      <h1 data-i18n="idleTitle"></h1>
+      <p data-i18n="idleBody"></p>
+      <p id="idleMsg" role="status"></p>
+      <button id="startBtn" class="bigbtn primary" data-i18n="startCamera"></button>
+      <button id="sensorBtnIdle" class="bigbtn ghost" data-i18n="enableSensor"></button>
+    </section>
+
+    <span id="fsModeBadge" class="badge" hidden></span>
+    <button id="exitFsBtn" class="chip" data-i18n="exitFullScreen" hidden></button>
+
+    <div id="joystickWrap" hidden>
+      <div id="joystick" role="slider" aria-label="Gimbal joystick"><i id="joyKnob"></i></div>
+      <button id="recenterBtn" class="chip" data-i18n="recenter"></button>
+    </div>
+  </main>
+
+  <p id="statusLine" role="status"></p>
+
+  <section id="settingsPanel" hidden>
+    <div class="ctlrow">
+      <label data-i18n="autoLevel"></label>
+      <button id="levelSwitch" class="switch" role="switch" aria-checked="true"></button>
+      <button id="sensorBtn" class="smallbtn" data-i18n="enableSensor"></button>
+    </div>
+    <p class="note" id="sensorStatus" role="status"></p>
+    <div class="ctlrow">
+      <label data-i18n="gimbal"></label>
+      <button id="gimbalSwitch" class="switch" role="switch" aria-checked="true"></button>
+      <span class="seg" id="gimbalSeg">
+        <button data-gm="lock" data-i18n="gimbalLock"></button><button data-gm="follow" data-i18n="gimbalFollow"></button><button data-gm="fpv">FPV</button>
+      </span>
+    </div>
+    <div class="ctlrow">
+      <label for="strengthRange" data-i18n="gimbalStrength"></label>
+      <input id="strengthRange" type="range" min="0" max="100" step="5" value="50" />
+      <output id="strengthOut"></output>
+    </div>
+    <div class="ctlrow">
+      <label data-i18n="grid"></label>
+      <button id="gridSwitch" class="switch" role="switch" aria-checked="false"></button>
+      <label data-i18n="torch"></label>
+      <button id="torchBtn" class="smallbtn" data-i18n="torchToggle"></button>
+    </div>
+    <div class="ctlrow" id="zoomRow" hidden>
+      <label for="zoomRange" data-i18n="zoom"></label>
+      <input id="zoomRange" type="range" min="1" max="1" step="0.1" value="1" />
+      <output id="zoomOut"></output>
+    </div>
+    <div class="ctlrow">
+      <label data-i18n="rotateCorrection"></label>
+      <button id="rotateBtn" class="smallbtn">+90°</button>
+      <button id="rotateResetBtn" class="smallbtn" data-i18n="reset" hidden></button>
+      <span class="note" id="rotateOut"></span>
+    </div>
+    <div class="ctlrow">
+      <label data-i18n="fontSize"></label>
+      <span class="seg" id="fontSeg">
+        <button data-fs="s">小</button><button data-fs="m">中</button><button data-fs="l">大</button>
+      </span>
+    </div>
+    <p class="note" data-i18n="settingsNote"></p>
+  </section>
+
+  <section id="capturePanel" hidden>
+    <h2 data-i18n="lastCapture"></h2>
+    <img id="captureImg" alt="" hidden />
+    <video id="captureVideo" controls playsinline hidden></video>
+    <p class="note" id="captureName"></p>
+    <div class="btnrow">
+      <button id="shareBtn" class="smallbtn primary" data-i18n="shareSave"></button>
+      <button id="downloadBtn" class="smallbtn" data-i18n="download"></button>
+    </div>
+    <p class="note" data-i18n="longPressNote"></p>
+  </section>
+
+  <nav id="dock">
+    <div class="dockrow">
+      <span class="seg" id="orientSeg">
+        <button data-orient="portrait" data-i18n="portrait"></button><button data-orient="landscape" data-i18n="landscape"></button>
+      </span>
+      <span class="seg" id="modeSeg">
+        <button data-mode="photo" data-i18n="photo"></button><button data-mode="video" data-i18n="video"></button>
+      </span>
+    </div>
+    <p class="note" id="recordLockNote" data-i18n="recordLockNote" hidden></p>
+    <div class="dockrow mainrow">
+      <button id="fsBtn" class="tool"><span data-i18n="fullScreen"></span></button>
+      <button id="switchBtn" class="tool"><span data-i18n="switchCam"></span></button>
+      <button id="shutterBtn" aria-label="Shutter"><i></i></button>
+      <button id="stopBtn" class="tool"><span data-i18n="stopCam"></span></button>
+      <button id="settingsBtn" class="tool"><span data-i18n="settings"></span></button>
+    </div>
+  </nav>
+
+  <div id="helpWrap" hidden>
+    <div id="helpCard" role="dialog" aria-modal="true">
+      <div id="helpZh">
+        <h2>使用說明</h2>
+        <h3>方向鎖定</h3>
+        <p>揀「直式 9:16」或「橫式 16:9」之後，viewfinder 框形、相片尺寸（1080×1920）同影片尺寸（1920×1080，鏡頭解像度較低時會按比例縮細）就鎖定。電話點拎、轉得幾快、錄影中途轉向，選擇同尺寸都唔會變；錄影期間方向／模式／前後鏡掣會鎖住，搖桿照用得。選擇同設定會記喺呢部裝置。</p>
+        <h3>水平框</h3>
+        <p>成個 viewfinder 框連徽章、格線同水平線會即時反向旋轉，框邊時刻同地平線平行；慢慢傾過 45° 去到 90° 都係同一個方向連續轉，唔會突然反方向跳。第一次要用水平同雲台，要撳「啟用水平感應」俾動作感應權限；唔俾權限時個框會跟住螢幕方向，app 會明講，唔會假郁。如果畫面方向唔啱，可以用設定入面嘅「方向校正 +90°」。大角度傾斜時裁切較多、視野較窄。</p>
+        <h3>模擬雲台</h3>
+        <p>數碼模擬雲台預設開、跟隨模式：預留裁切邊距（用中央約 86% 畫面，視野窄少少），pan／tilt 嗰陣裁切窗喺邊距入面移動平滑畫面。「鎖定」盡量 hold 住原本方向；「跟隨」平滑滯後跟住；「FPV」唔做 pan／tilt 平滑（水平鎖定照舊）。虛擬搖桿可以手動 pan／tilt，「回中」重置。老實限制：修正範圍約 ±4–6°，轉得太勁超出邊距畫面就會跟返電話；行路上下彈跳消唔晒；好快嘅震動因感應延遲仍會見到。</p>
+        <h3>全螢幕</h3>
+        <p>撳「全螢幕」或者雙擊 viewfinder 入去，撳「退出全螢幕」或者再雙擊退出。支援嘅裝置用原生全螢幕；唔支援（例如 iPhone Safari／app 內瀏覽器）會自動用沉浸模式填滿頁面控制到嘅範圍，頂部徽章會標明用緊邊種。網頁藏唔到 iPhone 狀態列。個框放大到貼邊但保持揀定比例，唔拉伸；單擊畫面顯示／隱藏控制，約 3 秒自動隱藏，退出掣永遠留低。入／出全螢幕唔會中斷錄影。</p>
+        <h3>影相、拍片、儲存</h3>
+        <p>前鏡預覽係鏡像，儲存嘅相／片同預覽一致。拍片會另外要求麥克風權限；唔俾就會靜音錄影並明講。儲存優先開分享表（可存入相簿／檔案），亦可下載或長按預覽儲存。電筒同變焦只喺裝置／瀏覽器支援時先有效，唔支援會明講。</p>
+        <h3>私隱同安裝</h3>
+        <p>所有嘢都喺你部裝置處理，相片同影片唔會上載，呢個 app 唔連任何外部伺服器。可以用瀏覽器「分享 → 加入主畫面」安裝做 PWA，離線都開到外殼；如果之前加過舊捷徑，請先刪除再重新加入，先會用新圖示同全螢幕模式。</p>
+      </div>
+      <div id="helpEn" hidden>
+        <h2>Help</h2>
+        <h3>Orientation lock</h3>
+        <p>Pick Portrait 9:16 or Landscape 16:9 and the viewfinder frame shape, photo size (1080×1920) and video size (1920×1080, scaled down if the camera resolution is lower) stay locked. However the phone is held, however fast it flips, even rotating mid-recording, the choice and dimensions never change; orientation/mode/camera controls lock during recording while the joystick keeps working. Choices and settings are remembered on this device.</p>
+        <h3>Level frame</h3>
+        <p>The whole viewfinder frame, badge, grid and horizon line counter-rotate in real time so the frame edges stay parallel to the horizon; tilting slowly past 45° toward 90° keeps rotating the same way, with no sudden reverse flip. Tap “Enable motion sensor” once to grant motion permission for levelling and the gimbal; without it the frame follows the screen and the app says so plainly — no fake movement. If the image orientation is wrong, use “Rotate correction +90°” in settings. At large tilt angles the crop is heavier and the field of view narrower.</p>
+        <h3>Simulated gimbal</h3>
+        <p>The digital simulated gimbal is on by default in Follow mode: it reserves a crop margin (using roughly the central 86% of the frame, so the field of view is a bit narrower) and shifts the crop window inside that margin to smooth pans and tilts. Lock holds the reference direction as far as the margin allows; Follow glides after the phone; FPV does no pan/tilt smoothing (horizon lock still applies). The virtual joystick pans/tilts manually and Recenter resets it. Honest limits: correction is about ±4–6°, beyond the margin the view follows the phone; walking bounce cannot be fully removed; very fast shakes still show because of sensor latency.</p>
+        <h3>Full screen</h3>
+        <p>Tap Full screen or double-tap the viewfinder to enter; tap Exit full screen or double-tap again to leave. Where supported it uses native full screen; where not (for example iPhone Safari or an in-app browser) it falls back to an immersive mode filling everything the page controls, with a badge saying which mode is active. A web page cannot hide the iPhone status bar. The frame grows to touch the limiting edges without stretching the chosen aspect; a single tap shows/hides controls, they auto-hide after about 3 seconds, and the exit button always remains. Entering or leaving never interrupts recording.</p>
+        <h3>Photos, video, saving</h3>
+        <p>The front-camera preview is mirrored and saved photos/video match the preview. Video asks for the microphone separately; if denied it records silently and says so. Saving opens the share sheet first (save to Photos/Files), with download and long-press preview as fallbacks. Torch and zoom only work where the device/browser supports them, and the app says so when they do not.</p>
+        <h3>Privacy and installing</h3>
+        <p>Everything is processed on your device; photos and video are never uploaded and this app contacts no external server. Use Share → Add to Home Screen to install it as a PWA; the shell opens offline. If you added an old shortcut before, delete it and re-add so the new icon and standalone mode apply.</p>
+      </div>
+      <button id="helpClose" class="bigbtn primary" data-i18n="close"></button>
+    </div>
+  </div>
+
+  <video id="srcVideo" autoplay playsinline muted hidden></video>
+</div>
+</body>
+</html>
