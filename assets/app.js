@@ -1,1 +1,939 @@
-"use strict";var VERSION="v20261231a",SETTINGS_KEY="orientation-lock-camera-settings-v1",RELOAD_FLAG="orientation-lock-camera-sw-reloaded",LevelMath=(function(){function g(i){return i*Math.PI/180}function t(i){return i*180/Math.PI}function C(i,l,c){return Math.min(c,Math.max(l,i))}function a(i){return i=((i+180)%360+360)%360-180,i===-180?180:i}function x(i,l){var c=Math.cos(g(i))*Math.sin(g(l)),u=-Math.sin(g(i));return t(Math.atan2(c,-u))}function S(){return{unwrapped:0,screenAngle:null,started:!1}}function o(i,l,c){var u=a(l+c);if(!i.started||i.screenAngle!==c)i.unwrapped=u,i.screenAngle=c,i.started=!0;else{var d=Math.round((i.unwrapped-u)/360);i.unwrapped=u+360*d}return i.unwrapped}function r(i,l,c){return l&&c?-i:0}function p(i,l,c,u,d){var m=0;return l&&c&&(m=u?i:-i),m+(d||0)}function w(i,l,c){var u=i,d=u/c;return d>l&&(d=l,u=d*c),{w:u,h:d}}function y(i,l,c,u,d){var m=Math.abs(Math.cos(g(d))),v=Math.abs(Math.sin(g(d))),b=c*m+u*v,E=c*v+u*m;return Math.min(1,i/b,l/E)}function O(i,l,c,u,d,m,v){var b=Math.cos(g(d)),E=Math.sin(g(d)),B=Math.max(i/c,l/u);return[1,-1].forEach(function(N){[1,-1].forEach(function(F){[1,-1].forEach(function(k){[1,-1].forEach(function(R){var L=N*i/2-k*m,j=F*l/2-R*v,Y=L*b+j*E,X=-L*E+j*b;B=Math.max(B,2*Math.abs(Y)/c,2*Math.abs(X)/u)})})})}),B}function D(i,l,c){var u=i==="portrait"?1080:1920,d=i==="portrait"?1920:1080,m=1;l>0&&c>0&&(m=Math.min(1,Math.max(l,c)/1920,Math.min(l,c)/1080));var v=Math.max(2,Math.round(u*m/2)*2),b=Math.max(2,Math.round(d*m/2)*2);return{w:v,h:b}}function z(i,l,c,u){var d=g(i||0),m=g(l||0),v=g(c||0),b=[Math.cos(d)*Math.sin(v)+Math.sin(d)*Math.sin(m)*Math.cos(v),Math.sin(d)*Math.sin(v)-Math.cos(d)*Math.sin(m)*Math.cos(v),Math.cos(m)*Math.cos(v)],E=u==="user"?1:-1,B=E*b[0],N=E*b[1],F=E*b[2];return{yaw:t(Math.atan2(B,N)),pitch:t(Math.asin(C(F,-1,1)))}}return{rad:g,deg:t,clamp:C,wrap180:a,phiFromBetaGamma:x,createResidualState:S,updateResidual:o,frameRotation:r,imageCorrection:p,frameSize:w,fitScale:y,coverScale:O,outputDims:D,yawPitch:z}})(),GimbalMath=(function(){var g=LevelMath.clamp,t=LevelMath.wrap180;function C(){return{refYaw:null,refPitch:null,filtYaw:null,filtPitch:null,manualX:0,manualY:0,ox:0,oy:0}}function a(o,r,p){r!=null&&(o.refYaw=r,o.filtYaw=r),p!=null&&(o.refPitch=p,o.filtPitch=p),o.manualX=0,o.manualY=0}function x(o){var r=Math.abs(o);return r<.15?0:Math.sign(o)*(r-.15)}function S(o,r,p){p=g(p||.016,.001,.1);var w=g(r.strength01==null?.5:r.strength01,0,1);r.on&&(o.manualX=g(o.manualX-(r.joyX||0)*p*.6,-1,1),o.manualY=g(o.manualY-(r.joyY||0)*p*.6,-1,1));var y=0,O=0;if(r.on&&r.hasSensor&&r.mode!=="fpv"&&r.yaw!=null&&r.pitch!=null){o.refYaw==null&&a(o,r.yaw,r.pitch);var D=4+2*w,z,i;if(r.mode==="follow"){var l=.6+.6*w,c=1-Math.exp(-p/l);o.filtYaw+=t(r.yaw-o.filtYaw)*c,o.filtPitch+=(r.pitch-o.filtPitch)*c,z=t(r.yaw-o.filtYaw),i=r.pitch-o.filtPitch}else o.filtYaw=r.yaw,o.filtPitch=r.pitch,z=t(r.yaw-o.refYaw),i=r.pitch-o.refPitch;y=g(-x(z)/D,-1,1),O=g(x(i)/D,-1,1)}else r.hasSensor&&r.yaw!=null&&((r.mode!=="lock"||!r.on)&&(o.refYaw=r.yaw,o.refPitch=r.pitch),o.filtYaw=r.yaw,o.filtPitch=r.pitch);var u=r.on?g(y+o.manualX,-1,1):0,d=r.on?g(O+o.manualY,-1,1):0,m=.04+.12*w,v=1-Math.exp(-p/m);return o.ox+=(u-o.ox)*v,o.oy+=(d-o.oy)*v,{ox:o.ox,oy:o.oy}}return{createState:C,recenter:a,step:S}})();typeof module<"u"&&module.exports&&(module.exports={LevelMath,GimbalMath});var I18N={zh:{title:"方向鎖定相機",help:"說明",close:"關閉",idleTitle:"方向鎖定相機",idleBody:"揀直式或橫式，viewfinder 同輸出尺寸就會鎖定，電話點拎都保持水平。",startCamera:"開啟相機",enableSensor:"啟用水平感應",portrait:"直式 9:16",landscape:"橫式 16:9",photo:"相片",video:"影片",lockPortrait:"直式 9:16 · 已鎖定",lockLandscape:"橫式 16:9 · 已鎖定",fullScreen:"全螢幕",exitFullScreen:"退出全螢幕",fsNative:"原生全螢幕",fsImmersive:"沉浸模式",switchCam:"前後鏡",stopCam:"停止",settings:"設定",recordLockNote:"錄影中：方向／模式／前後鏡已鎖定，搖桿照用得。",autoLevel:"自動水平",gimbal:"模擬雲台",gimbalLock:"鎖定",gimbalFollow:"跟隨",gimbalStrength:"雲台強度",grid:"格線",torch:"電筒",torchToggle:"開／關",zoom:"變焦",rotateCorrection:"方向校正",reset:"重置",fontSize:"字體大小",recenter:"回中",settingsNote:"語言、字體同所有設定會記喺呢部裝置。",lastCapture:"最近拍攝",shareSave:"分享／儲存",download:"下載",longPressNote:"亦可以長按上面預覽儲存。",sensorOn:"水平感應運作中：個框會即時跟住地平線轉。",sensorOff:"未有水平感應：個框跟住螢幕方向，唔會假郁。撳「啟用水平感應」俾權限。",sensorDenied:"水平感應權限被拒：個框跟住螢幕方向。可以喺瀏覽器設定重新允許動作感應。",sensorUnsupported:"呢部裝置／瀏覽器冇動作感應：個框跟住螢幕方向，搖桿照用得。",camStarting:"開啟相機中…",camOn:"相機運作中。",camDenied:"相機權限被拒。請喺瀏覽器設定允許相機，再撳開啟相機。",camNone:"找不到相機。",camBusy:"相機被其他 app 佔用，關閉其他相機 app 再試。",camError:"開唔到相機，請再試。",camStopped:"相機已停止。",camNeedStart:"先開啟相機。",micDenied:"麥克風權限被拒：今次錄影會靜音。",recording:"錄影中",recSaved:"影片已準備好，可以分享／儲存。",photoSaved:"相片已準備好，可以分享／儲存。",recUnsupported:"呢部裝置／瀏覽器唔支援錄影。",shareOpening:"開啟分享表中…",shareDone:"已分享／儲存。",shareCancelled:"已取消分享。",shareFailed:"分享失敗，請用下載或者長按預覽儲存。",downloadStarted:"下載已開始；如果冇反應，請長按預覽儲存。",torchUnsupported:"呢部裝置／瀏覽器唔支援電筒控制。",torchOn:"電筒已開。",torchOff:"電筒已關。",zoomUnsupported:"呢部裝置／瀏覽器唔支援變焦控制。",gimbalBadge:"雲台",gimbalOffBadge:"雲台關",frontCam:"前鏡",rearCam:"後鏡"},en:{title:"Orientation Lock Camera",help:"Help",close:"Close",idleTitle:"Orientation Lock Camera",idleBody:"Pick portrait or landscape and the viewfinder and output size stay locked and level however the phone is held.",startCamera:"Start camera",enableSensor:"Enable motion sensor",portrait:"Portrait 9:16",landscape:"Landscape 16:9",photo:"Photo",video:"Video",lockPortrait:"Portrait 9:16 · Locked",lockLandscape:"Landscape 16:9 · Locked",fullScreen:"Full screen",exitFullScreen:"Exit full screen",fsNative:"Native full screen",fsImmersive:"Immersive mode",switchCam:"Front/rear",stopCam:"Stop",settings:"Settings",recordLockNote:"Recording: orientation/mode/camera locked; joystick still works.",autoLevel:"Auto level",gimbal:"Simulated gimbal",gimbalLock:"Lock",gimbalFollow:"Follow",gimbalStrength:"Gimbal strength",grid:"Grid",torch:"Torch",torchToggle:"On/off",zoom:"Zoom",rotateCorrection:"Rotate correction",reset:"Reset",fontSize:"Font size",recenter:"Recenter",settingsNote:"Language, font size and all settings are remembered on this device.",lastCapture:"Last capture",shareSave:"Share / save",download:"Download",longPressNote:"You can also long-press the preview above to save.",sensorOn:"Motion sensor active: the frame follows the horizon in real time.",sensorOff:"No motion sensor yet: the frame follows the screen, no fake movement. Tap “Enable motion sensor”.",sensorDenied:"Motion permission denied: the frame follows the screen. Re-allow motion access in browser settings.",sensorUnsupported:"No motion sensor on this device/browser: the frame follows the screen; the joystick still works.",camStarting:"Starting camera…",camOn:"Camera running.",camDenied:"Camera permission denied. Allow camera access in browser settings, then tap Start camera.",camNone:"No camera found.",camBusy:"Camera is in use by another app. Close it and retry.",camError:"Could not start the camera. Please retry.",camStopped:"Camera stopped.",camNeedStart:"Start the camera first.",micDenied:"Microphone denied: this recording will be silent.",recording:"Recording",recSaved:"Video ready to share/save.",photoSaved:"Photo ready to share/save.",recUnsupported:"Recording is not supported on this device/browser.",shareOpening:"Opening share sheet…",shareDone:"Shared/saved.",shareCancelled:"Share cancelled.",shareFailed:"Share failed. Use Download or long-press the preview.",downloadStarted:"Download started; if nothing happens, long-press the preview to save.",torchUnsupported:"Torch control is not supported on this device/browser.",torchOn:"Torch on.",torchOff:"Torch off.",zoomUnsupported:"Zoom control is not supported on this device/browser.",gimbalBadge:"Gimbal",gimbalOffBadge:"Gimbal off",frontCam:"Front camera",rearCam:"Rear camera"}};function initApp(){var g=function(e){return document.getElementById(e)},t={};["app","topbar","titleTxt","versionChip","langBtn","helpBtn","stage","frameWrap","viewCanvas","gridOverlay","horizonLine","tiltTxt","lockBadge","gimbalBadge","offsetBox","offsetDot","recBadge","recTime","idleCard","idleMsg","startBtn","sensorBtnIdle","fsModeBadge","exitFsBtn","joystickWrap","joystick","joyKnob","recenterBtn","statusLine","settingsPanel","levelSwitch","sensorBtn","sensorStatus","gimbalSwitch","gimbalSeg","strengthRange","strengthOut","gridSwitch","torchBtn","zoomRow","zoomRange","zoomOut","rotateBtn","rotateResetBtn","rotateOut","fontSeg","capturePanel","captureImg","captureVideo","captureName","shareBtn","downloadBtn","dock","orientSeg","modeSeg","recordLockNote","fsBtn","switchBtn","shutterBtn","stopBtn","settingsBtn","helpWrap","helpZh","helpEn","helpClose","srcVideo"].forEach(function(e){t[e]=g(e)});var C=t.viewCanvas.getContext("2d"),a={lang:"zh",font:"m",orient:"portrait",mode:"photo",facing:"environment",autoLevel:!0,grid:!1,gimbalOn:!0,gimbalMode:"follow",strength:50,manualDeg:0};try{var x=JSON.parse(localStorage.getItem(SETTINGS_KEY)||"null");x&&Object.keys(a).forEach(function(e){x[e]!==void 0&&(a[e]=x[e])})}catch{}function S(){try{localStorage.setItem(SETTINGS_KEY,JSON.stringify(a))}catch{}}function o(e){return(I18N[a.lang]||I18N.zh)[e]||e}var r=null,p=null,w=!1,y=null,O=[],D=0,z=null,i=!1,l=!1,c="off",u=LevelMath.createResidualState(),d=0,m=0,v=null,b=null,E=GimbalMath.createState(),B=0,N=0,F=!1,k=null,R=null,L=!1,j=!1,Y=null,X=0,Z=null;function h(e){Z=e,t.statusLine.textContent=e?o(e):""}function q(e){t.idleMsg.textContent=e?o(e):""}function P(){document.documentElement.lang=a.lang==="zh"?"zh-Hant":"en",document.querySelectorAll("[data-i18n]").forEach(function(e){e.textContent=o(e.getAttribute("data-i18n"))}),t.langBtn.textContent=a.lang==="zh"?"English":"中文",t.helpZh.hidden=a.lang!=="zh",t.helpEn.hidden=a.lang!=="en",t.sensorStatus.textContent=o(c==="on"?"sensorOn":c==="denied"?"sensorDenied":c==="unsupported"?"sensorUnsupported":"sensorOff"),t.sensorBtn.hidden=c==="on"||c==="unsupported",t.sensorBtnIdle.hidden=t.sensorBtn.hidden,Z&&(t.statusLine.textContent=o(Z)),I()}function oe(){document.documentElement.className=a.font==="s"?"fs-s":a.font==="l"?"fs-l":"",t.fontSeg.querySelectorAll("button").forEach(function(e){e.classList.toggle("on",e.getAttribute("data-fs")===a.font)})}function H(e,n,s){e.querySelectorAll("button").forEach(function(M){M.classList.toggle("on",M.getAttribute(n)===s)})}function J(e,n){e.classList.toggle("on",!!n),e.setAttribute("aria-checked",n?"true":"false")}function I(){t.lockBadge.textContent=o(a.orient==="portrait"?"lockPortrait":"lockLandscape");var e=a.gimbalMode==="lock"?o("gimbalLock"):a.gimbalMode==="follow"?o("gimbalFollow"):"FPV";t.gimbalBadge.textContent=a.gimbalOn?o("gimbalBadge")+" · "+e:o("gimbalOffBadge"),t.gimbalBadge.hidden=!1,t.offsetBox.hidden=!a.gimbalOn,t.joystickWrap.hidden=!a.gimbalOn,t.rotateOut.textContent=a.manualDeg?"+"+a.manualDeg+"°":"",t.rotateResetBtn.hidden=!a.manualDeg,t.strengthOut.textContent=a.strength+"%",L&&(t.fsModeBadge.textContent=o(j?"fsNative":"fsImmersive"))}function W(){H(t.orientSeg,"data-orient",a.orient),H(t.modeSeg,"data-mode",a.mode),H(t.gimbalSeg,"data-gm",a.gimbalMode),J(t.levelSwitch,a.autoLevel),J(t.gimbalSwitch,a.gimbalOn),J(t.gridSwitch,a.grid),t.gridOverlay.hidden=!a.grid,t.strengthRange.value=a.strength,t.shutterBtn.classList.toggle("recording",w),I()}function ke(){var e=null;return window.screen&&screen.orientation&&typeof screen.orientation.angle=="number"?e=screen.orientation.angle:typeof window.orientation=="number"&&(e=window.orientation),e==null&&(e=window.innerWidth>window.innerHeight?90:0),(Math.round(e/90)*90%360+360)%360}function Be(e){var n=t.stage.clientWidth,s=t.stage.clientHeight;if(!(!n||!s)){var M=a.orient==="portrait"?9/16:16/9,f=LevelMath.frameSize(n,s,M),A=LevelMath.fitScale(n,s,f.w,f.h,e);t.frameWrap.style.width=f.w+"px",t.frameWrap.style.height=f.h+"px",t.frameWrap.style.transform="translate(-50%,-50%) rotate("+e+"deg) scale("+A+")"}}function _(){if(!w){var e=t.srcVideo,n=LevelMath.outputDims(a.orient,e.videoWidth||0,e.videoHeight||0);(t.viewCanvas.width!==n.w||t.viewCanvas.height!==n.h)&&(t.viewCanvas.width=n.w,t.viewCanvas.height=n.h)}}var ie=performance.now();function ce(e){requestAnimationFrame(ce);var n=Math.min(.1,Math.max(.001,(e-ie)/1e3));ie=e;var s=1-Math.exp(-n/.04);m+=(d-m)*s;var M=LevelMath.frameRotation(m,a.autoLevel,l);Be(M);var f=GimbalMath.step(E,{on:a.gimbalOn,mode:a.gimbalMode,strength01:a.strength/100,hasSensor:l,yaw:v,pitch:b,joyX:B,joyY:N},n);t.offsetDot.style.left=50+f.ox*42+"%",t.offsetDot.style.top=50+f.oy*42+"%";var A=LevelMath.wrap180(m);t.tiltTxt.textContent=l?A.toFixed(1)+"°":"—";var U=Math.abs((A%90+90)%90);U=Math.min(U,90-U),t.horizonLine.classList.toggle("level",l&&a.autoLevel&&U<=1);var T=t.srcVideo;if(!(!r||T.readyState<2||!T.videoWidth)){_();var G=t.viewCanvas.width,K=t.viewCanvas.height,Le=a.facing==="user",Me=LevelMath.imageCorrection(m,a.autoLevel,l,Le,a.manualDeg),Ce=a.gimbalOn?G*.07:0,Ee=a.gimbalOn?K*.07:0,re=LevelMath.coverScale(G,K,T.videoWidth,T.videoHeight,Me,Ce,Ee);C.save(),C.fillStyle="#000",C.fillRect(0,0,G,K),C.translate(G/2+f.ox*Ce,K/2+f.oy*Ee),C.rotate(LevelMath.rad(Me)),C.scale(Le?-re:re,re),C.drawImage(T,-T.videoWidth/2,-T.videoHeight/2),C.restore()}}function xe(e){if(!(e.beta==null||e.gamma==null)){l||(l=!0,c="on",P());var n=LevelMath.phiFromBetaGamma(e.beta,e.gamma);d=LevelMath.updateResidual(u,n,ke());var s=LevelMath.yawPitch(e.alpha,e.beta,e.gamma,a.facing);v=s.yaw,b=s.pitch}}function se(){if(typeof DeviceOrientationEvent>"u"){c="unsupported",P();return}function e(){window.addEventListener("deviceorientation",xe),setTimeout(function(){!l&&c!=="denied"&&(c="unsupported",P())},2500)}typeof DeviceOrientationEvent.requestPermission=="function"?DeviceOrientationEvent.requestPermission().then(function(n){n==="granted"?e():(c="denied",P())}).catch(function(){c="denied",P()}):e()}function V(e){e&&e.getTracks().forEach(function(n){n.stop()})}function le(e){var n=e&&e.name;return n==="NotAllowedError"||n==="SecurityError"?"camDenied":n==="NotFoundError"||n==="OverconstrainedError"?"camNone":n==="NotReadableError"||n==="AbortError"?"camBusy":"camError"}function de(){if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){q("camNone"),h("camNone");return}q("camStarting"),h("camStarting"),V(r),r=null,navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:a.facing},width:{ideal:1920},height:{ideal:1080}},audio:!1}).then(function(e){r=e,t.srcVideo.srcObject=e,t.idleCard.hidden=!0,h("camOn"),_(),ze()}).catch(function(e){t.idleCard.hidden=!1,q(le(e)),h(le(e))})}function Oe(){w&&ge(),V(r),r=null,V(p),p=null,t.srcVideo.srcObject=null,i=!1,t.idleCard.hidden=!1,q(null),h("camStopped")}function $(){return r?r.getVideoTracks()[0]:null}function ze(){var e=$(),n=e&&e.getCapabilities?e.getCapabilities():null;if(n&&n.zoom&&n.zoom.max>n.zoom.min){t.zoomRow.hidden=!1,t.zoomRange.min=n.zoom.min,t.zoomRange.max=n.zoom.max,t.zoomRange.step=n.zoom.step||.1;var s=e.getSettings&&e.getSettings().zoom;t.zoomRange.value=s||n.zoom.min,t.zoomOut.textContent=Number(t.zoomRange.value).toFixed(1)+"×"}else t.zoomRow.hidden=!0}function ue(){var e=new Date,n=function(s){return String(s).padStart(2,"0")};return e.getFullYear()+n(e.getMonth()+1)+n(e.getDate())+"-"+n(e.getHours())+n(e.getMinutes())+n(e.getSeconds())}function fe(e,n){var s=a.orient;return a.lang==="zh"?(s==="portrait"?"直式":"橫式")+(e==="photo"?"照片-":"影片-")+ue()+"."+n:s+"-"+e+"-"+ue()+"."+n}function me(e,n,s){R&&URL.revokeObjectURL(R),k={blob:e,name:n,kind:s},R=URL.createObjectURL(e),t.capturePanel.hidden=!1,t.captureName.textContent=n,s==="photo"?(t.captureImg.src=R,t.captureImg.hidden=!1,t.captureVideo.hidden=!0):(t.captureVideo.src=R,t.captureVideo.hidden=!1,t.captureImg.hidden=!0),h(s==="photo"?"photoSaved":"recSaved")}function Re(){if(!r){h("camNeedStart");return}t.viewCanvas.toBlob(function(e){e&&me(e,fe("photo","jpg"),"photo")},"image/jpeg",.92)}function De(){return p&&p.getAudioTracks().length?Promise.resolve(p.getAudioTracks()[0]):!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia?(h("micDenied"),Promise.resolve(null)):navigator.mediaDevices.getUserMedia({audio:!0,video:!1}).then(function(e){return p=e,e.getAudioTracks()[0]||null}).catch(function(){return h("micDenied"),null})}function Ne(){if(typeof MediaRecorder>"u")return null;for(var e=["video/mp4;codecs=avc1,mp4a.40.2","video/mp4","video/webm;codecs=vp9,opus","video/webm"],n=0;n<e.length;n++)if(MediaRecorder.isTypeSupported(e[n]))return e[n];return""}function he(){var e=w;t.orientSeg.querySelectorAll("button").forEach(function(n){n.disabled=e}),t.modeSeg.querySelectorAll("button").forEach(function(n){n.disabled=e}),t.switchBtn.disabled=e,t.recordLockNote.hidden=!e,t.recBadge.hidden=!e,t.shutterBtn.classList.toggle("recording",e)}function Fe(){if(!r){h("camNeedStart");return}var e=Ne();if(e==null||!t.viewCanvas.captureStream){h("recUnsupported");return}De().then(function(n){var s=t.viewCanvas.captureStream(30);n&&s.addTrack(n);var M={videoBitsPerSecond:12e6};e&&(M.mimeType=e);try{y=new MediaRecorder(s,M)}catch{h("recUnsupported");return}O=[],y.ondataavailable=function(f){f.data&&f.data.size&&O.push(f.data)},y.onstop=function(){var f=y&&y.mimeType||e||"video/webm",A=f.indexOf("mp4")>=0?"mp4":"webm",U=new Blob(O,{type:f});w=!1,he(),clearInterval(z),me(U,fe("video",A),"video")},y.start(250),w=!0,D=Date.now(),he(),h("recording"),z=setInterval(function(){var f=Math.floor((Date.now()-D)/1e3);t.recTime.textContent=String(Math.floor(f/60)).padStart(2,"0")+":"+String(f%60).padStart(2,"0")},250)})}function ge(){y&&y.state!=="inactive"&&y.stop()}function Pe(){if(k){var e=new File([k.blob],k.name,{type:k.blob.type});navigator.canShare&&navigator.canShare({files:[e]})?(h("shareOpening"),navigator.share({files:[e],title:k.name}).then(function(){h("shareDone")}).catch(function(n){h(n&&n.name==="AbortError"?"shareCancelled":"shareFailed")})):ve()}}function ve(){if(k){var e=document.createElement("a");e.href=R,e.download=k.name,document.body.appendChild(e),e.click(),e.remove(),h("downloadStarted")}}function pe(){document.body.classList.remove("overlay-hidden"),Q()}function Q(){clearTimeout(Y),L&&(Y=setTimeout(function(){L&&!F&&t.idleCard.hidden&&document.body.classList.add("overlay-hidden")},3e3))}function we(){if(L)return;X=window.scrollY||0;function e(s){L=!0,j=s,document.body.classList.add("fs"),t.exitFsBtn.hidden=!1,t.fsModeBadge.hidden=!1,I(),pe()}if(t.app.requestFullscreen){var n;try{n=t.app.requestFullscreen()}catch{n=null}if(n&&n.then){n.then(function(){e(!!document.fullscreenElement)}).catch(function(){e(!1)});return}e(!!document.fullscreenElement)}else e(!1)}function ee(){L&&(L=!1,clearTimeout(Y),document.body.classList.remove("fs","overlay-hidden"),t.exitFsBtn.hidden=!0,t.fsModeBadge.hidden=!0,document.fullscreenElement&&document.exitFullscreen&&document.exitFullscreen().catch(function(){}),window.scrollTo(0,X))}document.addEventListener("fullscreenchange",function(){L&&j&&!document.fullscreenElement&&ee()});var te=0,be=null;t.stage.addEventListener("pointerup",function(e){if(!e.target.closest("button, #joystickWrap, #idleCard")){var n=Date.now();n-te<350?(te=0,clearTimeout(be),L?ee():we()):(te=n,be=setTimeout(function(){L&&(document.body.classList.contains("overlay-hidden")?pe():document.body.classList.add("overlay-hidden"))},360))}}),document.addEventListener("pointerdown",function(){L&&!document.body.classList.contains("overlay-hidden")&&Q()}),t.langBtn.addEventListener("click",function(){a.lang=a.lang==="zh"?"en":"zh",S(),P()}),t.helpBtn.addEventListener("click",function(){t.helpWrap.hidden=!1}),t.helpClose.addEventListener("click",function(){t.helpWrap.hidden=!0}),t.helpWrap.addEventListener("click",function(e){e.target===t.helpWrap&&(t.helpWrap.hidden=!0)}),t.fontSeg.addEventListener("click",function(e){var n=e.target.closest("button");n&&(a.font=n.getAttribute("data-fs"),S(),oe())}),t.orientSeg.addEventListener("click",function(e){var n=e.target.closest("button");!n||w||(a.orient=n.getAttribute("data-orient"),S(),W(),_())}),t.modeSeg.addEventListener("click",function(e){var n=e.target.closest("button");!n||w||(a.mode=n.getAttribute("data-mode"),S(),W())}),t.gimbalSeg.addEventListener("click",function(e){var n=e.target.closest("button");n&&(a.gimbalMode=n.getAttribute("data-gm"),a.gimbalMode==="lock"&&GimbalMath.recenter(E,v,b),S(),W())});function ne(e,n,s){e.addEventListener("click",function(){a[n]=!a[n],S(),W(),s&&s()})}ne(t.levelSwitch,"autoLevel"),ne(t.gimbalSwitch,"gimbalOn",function(){a.gimbalOn&&GimbalMath.recenter(E,v,b)}),ne(t.gridSwitch,"grid"),t.strengthRange.addEventListener("input",function(){a.strength=Number(t.strengthRange.value),S(),I()}),t.sensorBtn.addEventListener("click",se),t.sensorBtnIdle.addEventListener("click",se),t.startBtn.addEventListener("click",de),t.stopBtn.addEventListener("click",Oe),t.switchBtn.addEventListener("click",function(){w||(a.facing=a.facing==="user"?"environment":"user",S(),h(a.facing==="user"?"frontCam":"rearCam"),r&&de())}),t.shutterBtn.addEventListener("click",function(){a.mode==="photo"?Re():w?ge():Fe()}),t.settingsBtn.addEventListener("click",function(){t.settingsPanel.hidden=!t.settingsPanel.hidden}),t.fsBtn.addEventListener("click",we),t.exitFsBtn.addEventListener("click",ee),t.shareBtn.addEventListener("click",Pe),t.downloadBtn.addEventListener("click",ve),t.rotateBtn.addEventListener("click",function(){a.manualDeg=(a.manualDeg+90)%360,S(),I()}),t.rotateResetBtn.addEventListener("click",function(){a.manualDeg=0,S(),I()}),t.torchBtn.addEventListener("click",function(){var e=$(),n=e&&e.getCapabilities?e.getCapabilities():null;if(!e||!n||!n.torch){h("torchUnsupported");return}i=!i,e.applyConstraints({advanced:[{torch:i}]}).then(function(){h(i?"torchOn":"torchOff")}).catch(function(){i=!1,h("torchUnsupported")})}),t.zoomRange.addEventListener("input",function(){var e=$();if(e){var n=Number(t.zoomRange.value);t.zoomOut.textContent=n.toFixed(1)+"×",e.applyConstraints({advanced:[{zoom:n}]}).catch(function(){h("zoomUnsupported")})}}),t.recenterBtn.addEventListener("click",function(){GimbalMath.recenter(E,v,b)});var ae=null;function Se(e){var n=t.joystick.getBoundingClientRect(),s=(e.clientX-(n.left+n.width/2))/(n.width/2),M=(e.clientY-(n.top+n.height/2))/(n.height/2),f=Math.hypot(s,M);f>1&&(s/=f,M/=f),B=s,N=M,t.joyKnob.style.transform="translate(calc(-50% + "+s*26+"px), calc(-50% + "+M*26+"px))"}function ye(){ae=null,F=!1,B=0,N=0,t.joyKnob.style.transform="translate(-50%,-50%)",Q()}if(t.joystick.addEventListener("pointerdown",function(e){ae=e.pointerId,F=!0,t.joystick.setPointerCapture(e.pointerId),Se(e),e.preventDefault()}),t.joystick.addEventListener("pointermove",function(e){e.pointerId===ae&&Se(e)}),t.joystick.addEventListener("pointerup",ye),t.joystick.addEventListener("pointercancel",ye),window.addEventListener("resize",function(){}),window.addEventListener("beforeunload",function(){V(r),V(p)}),"serviceWorker"in navigator&&(location.protocol==="https:"||location.hostname==="localhost")){var Te=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener("controllerchange",function(){if(Te){try{if(sessionStorage.getItem(RELOAD_FLAG))return;sessionStorage.setItem(RELOAD_FLAG,"1")}catch{return}location.reload()}}),navigator.serviceWorker.register("sw.js").then(function(e){e.update&&e.update()}).catch(function(){})}oe(),W(),P(),h(null),requestAnimationFrame(ce)}typeof document<"u"&&(document.readyState==="loading"?document.addEventListener("DOMContentLoaded",initApp):initApp());
+"use strict";
+/* Orientation Lock Camera — GitHub Pages version v20261231a.
+   Canonical behaviour ported from the in-Muse v2026.12.31-4 app:
+   chosen portrait/landscape locks viewfinder + output, the whole frame
+   counter-rotates continuously with the horizon (unwrapped roll, no
+   45-degree quadrant flip), digital simulated gimbal, full screen.
+   Everything runs on-device; no external hosts. */
+
+var VERSION = "v20261231a";
+var SETTINGS_KEY = "orientation-lock-camera-settings-v1";
+var RELOAD_FLAG = "orientation-lock-camera-sw-reloaded";
+
+/* ================= pure math (also unit-tested in node) ================= */
+var LevelMath = (function () {
+  function rad(d) { return d * Math.PI / 180; }
+  function deg(r) { return r * 180 / Math.PI; }
+  function clamp(v, lo, hi) { return Math.min(hi, Math.max(lo, v)); }
+  function wrap180(d) {
+    d = ((d + 180) % 360 + 360) % 360 - 180;
+    return d === -180 ? 180 : d;
+  }
+  /* Device roll phi (degrees, clockwise positive) from beta/gamma.
+     Gravity in device coords g = (cos(beta)sin(gamma), -sin(beta), -cos(beta)cos(gamma));
+     phi is the angle of the down direction from the screen's down axis.
+     Continuous through 45/90/180 — atan2, never quadrant-wrapped. */
+  function phiFromBetaGamma(beta, gamma) {
+    var gx = Math.cos(rad(beta)) * Math.sin(rad(gamma));
+    var gy = -Math.sin(rad(beta));
+    return deg(Math.atan2(gx, -gy));
+  }
+  /* Residual tilt relative to the page. screenAngle is
+     screen.orientation.angle (0/90/180/270). The residual is unwrapped
+     against the previous value so tilting 0->45->60->90->180 rotates
+     the frame continuously in one direction with no sign flip.
+     When the page itself rotates (screenAngle changes) the reference
+     resets: the CSS rotation jump is exactly compensated by the page
+     rotation, so the frame's physical orientation stays continuous. */
+  function createResidualState() {
+    return { unwrapped: 0, screenAngle: null, started: false };
+  }
+  function updateResidual(state, phi, screenAngle) {
+    var raw = wrap180(phi + screenAngle);
+    if (!state.started || state.screenAngle !== screenAngle) {
+      state.unwrapped = raw;
+      state.screenAngle = screenAngle;
+      state.started = true;
+    } else {
+      var k = Math.round((state.unwrapped - raw) / 360);
+      state.unwrapped = raw + 360 * k;
+    }
+    return state.unwrapped;
+  }
+  function frameRotation(residual, autoLevel, sensorOk) {
+    return (autoLevel && sensorOk) ? -residual : 0;
+  }
+  /* Canvas draw rotation. Bitmap horizon ends level (saved file level);
+     frame element rotation + page tilt then make the preview horizon
+     physically level too — exactly one physical correction. */
+  function imageCorrection(residual, autoLevel, sensorOk, mirror, manualDeg) {
+    var c = 0;
+    if (autoLevel && sensorOk) c = mirror ? residual : -residual;
+    return c + (manualDeg || 0);
+  }
+  function frameSize(stageW, stageH, aspect) {
+    var w = stageW, h = w / aspect;
+    if (h > stageH) { h = stageH; w = h * aspect; }
+    return { w: w, h: h };
+  }
+  /* Scale so the rotated frame bounding box stays inside the stage. */
+  function fitScale(stageW, stageH, frameW, frameH, thetaDeg) {
+    var c = Math.abs(Math.cos(rad(thetaDeg))), s = Math.abs(Math.sin(rad(thetaDeg)));
+    var bw = frameW * c + frameH * s, bh = frameW * s + frameH * c;
+    return Math.min(1, stageW / bw, stageH / bh);
+  }
+  /* Draw scale so the rotated, shifted source always covers the canvas
+     (no black corners), reserving marginX/marginY for gimbal shift. */
+  function coverScale(w, h, srcW, srcH, angleDeg, marginX, marginY) {
+    var c = Math.cos(rad(angleDeg)), s = Math.sin(rad(angleDeg));
+    var need = Math.max(w / srcW, h / srcH);
+    [1, -1].forEach(function (sx) {
+      [1, -1].forEach(function (sy) {
+        [1, -1].forEach(function (oxs) {
+          [1, -1].forEach(function (oys) {
+            var x = sx * w / 2 - oxs * marginX;
+            var y = sy * h / 2 - oys * marginY;
+            var rx = x * c + y * s;   /* rotate by -angle */
+            var ry = -x * s + y * c;
+            need = Math.max(need, 2 * Math.abs(rx) / srcW, 2 * Math.abs(ry) / srcH);
+          });
+        });
+      });
+    });
+    return need;
+  }
+  function outputDims(orient, srcW, srcH) {
+    var tw = orient === "portrait" ? 1080 : 1920;
+    var th = orient === "portrait" ? 1920 : 1080;
+    var scale = 1;
+    if (srcW > 0 && srcH > 0) {
+      scale = Math.min(1, Math.max(srcW, srcH) / 1920, Math.min(srcW, srcH) / 1080);
+    }
+    var w = Math.max(2, Math.round(tw * scale / 2) * 2);
+    var h = Math.max(2, Math.round(th * scale / 2) * 2);
+    return { w: w, h: h };
+  }
+  /* Camera forward yaw/pitch (degrees) from alpha/beta/gamma. */
+  function yawPitch(alpha, beta, gamma, facing) {
+    var a = rad(alpha || 0), b = rad(beta || 0), g = rad(gamma || 0);
+    var col3 = [
+      Math.cos(a) * Math.sin(g) + Math.sin(a) * Math.sin(b) * Math.cos(g),
+      Math.sin(a) * Math.sin(g) - Math.cos(a) * Math.sin(b) * Math.cos(g),
+      Math.cos(b) * Math.cos(g)
+    ];
+    var s = facing === "user" ? 1 : -1;
+    var fx = s * col3[0], fy = s * col3[1], fz = s * col3[2];
+    return {
+      yaw: deg(Math.atan2(fx, fy)),
+      pitch: deg(Math.asin(clamp(fz, -1, 1)))
+    };
+  }
+  return {
+    rad: rad, deg: deg, clamp: clamp, wrap180: wrap180,
+    phiFromBetaGamma: phiFromBetaGamma,
+    createResidualState: createResidualState, updateResidual: updateResidual,
+    frameRotation: frameRotation, imageCorrection: imageCorrection,
+    frameSize: frameSize, fitScale: fitScale, coverScale: coverScale,
+    outputDims: outputDims, yawPitch: yawPitch
+  };
+})();
+
+var GimbalMath = (function () {
+  var clamp = LevelMath.clamp, wrap180 = LevelMath.wrap180;
+  function createState() {
+    return {
+      refYaw: null, refPitch: null, filtYaw: null, filtPitch: null,
+      manualX: 0, manualY: 0, ox: 0, oy: 0
+    };
+  }
+  function recenter(state, yaw, pitch) {
+    if (yaw != null) { state.refYaw = yaw; state.filtYaw = yaw; }
+    if (pitch != null) { state.refPitch = pitch; state.filtPitch = pitch; }
+    state.manualX = 0; state.manualY = 0;
+  }
+  function deadband(d) {
+    var a = Math.abs(d);
+    if (a < 0.15) return 0;
+    return Math.sign(d) * (a - 0.15);
+  }
+  /* input: {on, mode, strength01, hasSensor, yaw, pitch, joyX, joyY}
+     joyX/joyY in -1..1 (right/down positive). Returns {ox, oy} in
+     margin units -1..1; ox positive = image drawn right. */
+  function step(state, input, dt) {
+    dt = clamp(dt || 0.016, 0.001, 0.1);
+    var s = clamp(input.strength01 == null ? 0.5 : input.strength01, 0, 1);
+    if (input.on) {
+      /* Joystick: stick right pans the view right (image moves left),
+         stick up tilts the view up (image moves down). */
+      state.manualX = clamp(state.manualX - (input.joyX || 0) * dt * 0.6, -1, 1);
+      state.manualY = clamp(state.manualY - (input.joyY || 0) * dt * 0.6, -1, 1);
+    }
+    var stabX = 0, stabY = 0;
+    if (input.on && input.hasSensor && input.mode !== "fpv" &&
+        input.yaw != null && input.pitch != null) {
+      if (state.refYaw == null) recenter(state, input.yaw, input.pitch);
+      var marginDeg = 4 + 2 * s; /* ~±4-6 degrees of correction */
+      var dYaw, dPitch;
+      if (input.mode === "follow") {
+        var tau = 0.6 + 0.6 * s;
+        var k = 1 - Math.exp(-dt / tau);
+        state.filtYaw += wrap180(input.yaw - state.filtYaw) * k;
+        state.filtPitch += (input.pitch - state.filtPitch) * k;
+        dYaw = wrap180(input.yaw - state.filtYaw);
+        dPitch = input.pitch - state.filtPitch;
+      } else { /* lock */
+        state.filtYaw = input.yaw; state.filtPitch = input.pitch;
+        dYaw = wrap180(input.yaw - state.refYaw);
+        dPitch = input.pitch - state.refPitch;
+      }
+      stabX = clamp(-deadband(dYaw) / marginDeg, -1, 1);
+      stabY = clamp(deadband(dPitch) / marginDeg, -1, 1);
+    } else if (input.hasSensor && input.yaw != null) {
+      /* Keep references fresh so enabling/mode-switching never jumps. */
+      if (input.mode !== "lock" || !input.on) {
+        state.refYaw = input.yaw; state.refPitch = input.pitch;
+      }
+      state.filtYaw = input.yaw; state.filtPitch = input.pitch;
+    }
+    var wantX = input.on ? clamp(stabX + state.manualX, -1, 1) : 0;
+    var wantY = input.on ? clamp(stabY + state.manualY, -1, 1) : 0;
+    var tauS = 0.04 + 0.12 * s;
+    var a = 1 - Math.exp(-dt / tauS);
+    state.ox += (wantX - state.ox) * a;
+    state.oy += (wantY - state.oy) * a;
+    return { ox: state.ox, oy: state.oy };
+  }
+  return { createState: createState, recenter: recenter, step: step };
+})();
+
+if (typeof module !== "undefined" && module.exports) {
+  module.exports = { LevelMath: LevelMath, GimbalMath: GimbalMath };
+}
+
+/* ================= i18n ================= */
+var I18N = {
+  zh: {
+    title: "方向鎖定相機", help: "說明", close: "關閉",
+    idleTitle: "方向鎖定相機",
+    idleBody: "揀直式或橫式，viewfinder 同輸出尺寸就會鎖定，電話點拎都保持水平。",
+    startCamera: "開啟相機", enableSensor: "啟用水平感應",
+    portrait: "直式 9:16", landscape: "橫式 16:9",
+    photo: "相片", video: "影片",
+    lockPortrait: "直式 9:16 · 已鎖定", lockLandscape: "橫式 16:9 · 已鎖定",
+    fullScreen: "全螢幕", exitFullScreen: "退出全螢幕",
+    fsNative: "原生全螢幕", fsImmersive: "沉浸模式",
+    switchCam: "前後鏡", stopCam: "停止", settings: "設定",
+    recordLockNote: "錄影中：方向／模式／前後鏡已鎖定，搖桿照用得。",
+    autoLevel: "自動水平", gimbal: "模擬雲台",
+    gimbalLock: "鎖定", gimbalFollow: "跟隨", gimbalStrength: "雲台強度",
+    grid: "格線", torch: "電筒", torchToggle: "開／關", zoom: "變焦",
+    rotateCorrection: "方向校正", reset: "重置", fontSize: "字體大小",
+    recenter: "回中",
+    settingsNote: "語言、字體同所有設定會記喺呢部裝置。",
+    lastCapture: "最近拍攝", shareSave: "分享／儲存", download: "下載",
+    longPressNote: "亦可以長按上面預覽儲存。",
+    sensorOn: "水平感應運作中：個框會即時跟住地平線轉。",
+    sensorOff: "未有水平感應：個框跟住螢幕方向，唔會假郁。撳「啟用水平感應」俾權限。",
+    sensorDenied: "水平感應權限被拒：個框跟住螢幕方向。可以喺瀏覽器設定重新允許動作感應。",
+    sensorUnsupported: "呢部裝置／瀏覽器冇動作感應：個框跟住螢幕方向，搖桿照用得。",
+    camStarting: "開啟相機中…", camOn: "相機運作中。",
+    camDenied: "相機權限被拒。請喺瀏覽器設定允許相機，再撳開啟相機。",
+    camNone: "找不到相機。", camBusy: "相機被其他 app 佔用，關閉其他相機 app 再試。",
+    camError: "開唔到相機，請再試。", camStopped: "相機已停止。",
+    camNeedStart: "先開啟相機。",
+    micDenied: "麥克風權限被拒：今次錄影會靜音。",
+    recording: "錄影中", recSaved: "影片已準備好，可以分享／儲存。",
+    photoSaved: "相片已準備好，可以分享／儲存。",
+    recUnsupported: "呢部裝置／瀏覽器唔支援錄影。",
+    shareOpening: "開啟分享表中…", shareDone: "已分享／儲存。",
+    shareCancelled: "已取消分享。", shareFailed: "分享失敗，請用下載或者長按預覽儲存。",
+    downloadStarted: "下載已開始；如果冇反應，請長按預覽儲存。",
+    torchUnsupported: "呢部裝置／瀏覽器唔支援電筒控制。",
+    torchOn: "電筒已開。", torchOff: "電筒已關。",
+    zoomUnsupported: "呢部裝置／瀏覽器唔支援變焦控制。",
+    gimbalBadge: "雲台", gimbalOffBadge: "雲台關",
+    frontCam: "前鏡", rearCam: "後鏡"
+  },
+  en: {
+    title: "Orientation Lock Camera", help: "Help", close: "Close",
+    idleTitle: "Orientation Lock Camera",
+    idleBody: "Pick portrait or landscape and the viewfinder and output size stay locked and level however the phone is held.",
+    startCamera: "Start camera", enableSensor: "Enable motion sensor",
+    portrait: "Portrait 9:16", landscape: "Landscape 16:9",
+    photo: "Photo", video: "Video",
+    lockPortrait: "Portrait 9:16 · Locked", lockLandscape: "Landscape 16:9 · Locked",
+    fullScreen: "Full screen", exitFullScreen: "Exit full screen",
+    fsNative: "Native full screen", fsImmersive: "Immersive mode",
+    switchCam: "Front/rear", stopCam: "Stop", settings: "Settings",
+    recordLockNote: "Recording: orientation/mode/camera locked; joystick still works.",
+    autoLevel: "Auto level", gimbal: "Simulated gimbal",
+    gimbalLock: "Lock", gimbalFollow: "Follow", gimbalStrength: "Gimbal strength",
+    grid: "Grid", torch: "Torch", torchToggle: "On/off", zoom: "Zoom",
+    rotateCorrection: "Rotate correction", reset: "Reset", fontSize: "Font size",
+    recenter: "Recenter",
+    settingsNote: "Language, font size and all settings are remembered on this device.",
+    lastCapture: "Last capture", shareSave: "Share / save", download: "Download",
+    longPressNote: "You can also long-press the preview above to save.",
+    sensorOn: "Motion sensor active: the frame follows the horizon in real time.",
+    sensorOff: "No motion sensor yet: the frame follows the screen, no fake movement. Tap “Enable motion sensor”.",
+    sensorDenied: "Motion permission denied: the frame follows the screen. Re-allow motion access in browser settings.",
+    sensorUnsupported: "No motion sensor on this device/browser: the frame follows the screen; the joystick still works.",
+    camStarting: "Starting camera…", camOn: "Camera running.",
+    camDenied: "Camera permission denied. Allow camera access in browser settings, then tap Start camera.",
+    camNone: "No camera found.", camBusy: "Camera is in use by another app. Close it and retry.",
+    camError: "Could not start the camera. Please retry.", camStopped: "Camera stopped.",
+    camNeedStart: "Start the camera first.",
+    micDenied: "Microphone denied: this recording will be silent.",
+    recording: "Recording", recSaved: "Video ready to share/save.",
+    photoSaved: "Photo ready to share/save.",
+    recUnsupported: "Recording is not supported on this device/browser.",
+    shareOpening: "Opening share sheet…", shareDone: "Shared/saved.",
+    shareCancelled: "Share cancelled.", shareFailed: "Share failed. Use Download or long-press the preview.",
+    downloadStarted: "Download started; if nothing happens, long-press the preview to save.",
+    torchUnsupported: "Torch control is not supported on this device/browser.",
+    torchOn: "Torch on.", torchOff: "Torch off.",
+    zoomUnsupported: "Zoom control is not supported on this device/browser.",
+    gimbalBadge: "Gimbal", gimbalOffBadge: "Gimbal off",
+    frontCam: "Front camera", rearCam: "Rear camera"
+  }
+};
+
+/* ================= app ================= */
+function initApp() {
+  var $ = function (id) { return document.getElementById(id); };
+  var els = {};
+  ["app","topbar","titleTxt","versionChip","langBtn","helpBtn","stage","frameWrap",
+   "viewCanvas","gridOverlay","horizonLine","tiltTxt","lockBadge","gimbalBadge",
+   "offsetBox","offsetDot","recBadge","recTime","idleCard","idleMsg","startBtn",
+   "sensorBtnIdle","fsModeBadge","exitFsBtn","joystickWrap","joystick","joyKnob",
+   "recenterBtn","statusLine","settingsPanel","levelSwitch","sensorBtn",
+   "sensorStatus","gimbalSwitch","gimbalSeg","strengthRange","strengthOut",
+   "gridSwitch","torchBtn","zoomRow","zoomRange","zoomOut","rotateBtn",
+   "rotateResetBtn","rotateOut","fontSeg","capturePanel","captureImg",
+   "captureVideo","captureName","shareBtn","downloadBtn","dock","orientSeg",
+   "modeSeg","recordLockNote","fsBtn","switchBtn","shutterBtn","stopBtn",
+   "settingsBtn","helpWrap","helpZh","helpEn","helpClose","srcVideo"
+  ].forEach(function (id) { els[id] = $(id); });
+  var ctx = els.viewCanvas.getContext("2d");
+
+  var settings = {
+    lang: "zh", font: "m", orient: "portrait", mode: "photo",
+    facing: "environment", autoLevel: true, grid: false,
+    gimbalOn: true, gimbalMode: "follow", strength: 50, manualDeg: 0
+  };
+  try {
+    var saved = JSON.parse(localStorage.getItem(SETTINGS_KEY) || "null");
+    if (saved) Object.keys(settings).forEach(function (k) {
+      if (saved[k] !== undefined) settings[k] = saved[k];
+    });
+  } catch (e) { /* storage unavailable: session-only */ }
+  function saveSettings() {
+    try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); } catch (e) {}
+  }
+  function t(key) { return (I18N[settings.lang] || I18N.zh)[key] || key; }
+
+  var stream = null, micStream = null, recording = false, recorder = null;
+  var recChunks = [], recStart = 0, recTimer = null, torchOn = false;
+  var sensorOk = false, sensorState = "off"; /* off|on|denied|unsupported */
+  var residualState = LevelMath.createResidualState();
+  var residual = 0, residualSmooth = 0, lastYaw = null, lastPitch = null;
+  var gimbal = GimbalMath.createState();
+  var joyX = 0, joyY = 0, joyHeld = false;
+  var capture = null, captureUrl = null;
+  var fsActive = false, fsNative = false, fsTimer = null, savedScrollY = 0;
+  var statusKey = null;
+
+  function setStatus(key) {
+    statusKey = key;
+    els.statusLine.textContent = key ? t(key) : "";
+  }
+  function setIdleMsg(key) { els.idleMsg.textContent = key ? t(key) : ""; }
+
+  /* ---------- language / font / static UI ---------- */
+  function applyLang() {
+    document.documentElement.lang = settings.lang === "zh" ? "zh-Hant" : "en";
+    document.querySelectorAll("[data-i18n]").forEach(function (el) {
+      el.textContent = t(el.getAttribute("data-i18n"));
+    });
+    els.langBtn.textContent = settings.lang === "zh" ? "English" : "中文";
+    els.helpZh.hidden = settings.lang !== "zh";
+    els.helpEn.hidden = settings.lang !== "en";
+    els.sensorStatus.textContent = t(
+      sensorState === "on" ? "sensorOn" :
+      sensorState === "denied" ? "sensorDenied" :
+      sensorState === "unsupported" ? "sensorUnsupported" : "sensorOff");
+    els.sensorBtn.hidden = sensorState === "on" || sensorState === "unsupported";
+    els.sensorBtnIdle.hidden = els.sensorBtn.hidden;
+    if (statusKey) els.statusLine.textContent = t(statusKey);
+    updateBadges();
+  }
+  function applyFont() {
+    document.documentElement.className =
+      settings.font === "s" ? "fs-s" : settings.font === "l" ? "fs-l" : "";
+    els.fontSeg.querySelectorAll("button").forEach(function (b) {
+      b.classList.toggle("on", b.getAttribute("data-fs") === settings.font);
+    });
+  }
+  function segState(seg, attr, value) {
+    seg.querySelectorAll("button").forEach(function (b) {
+      b.classList.toggle("on", b.getAttribute(attr) === value);
+    });
+  }
+  function switchState(el, on) {
+    el.classList.toggle("on", !!on);
+    el.setAttribute("aria-checked", on ? "true" : "false");
+  }
+  function updateBadges() {
+    els.lockBadge.textContent = t(settings.orient === "portrait" ? "lockPortrait" : "lockLandscape");
+    var modeName = settings.gimbalMode === "lock" ? t("gimbalLock") :
+      settings.gimbalMode === "follow" ? t("gimbalFollow") : "FPV";
+    els.gimbalBadge.textContent = settings.gimbalOn
+      ? t("gimbalBadge") + " · " + modeName : t("gimbalOffBadge");
+    els.gimbalBadge.hidden = false;
+    els.offsetBox.hidden = !settings.gimbalOn;
+    els.joystickWrap.hidden = !settings.gimbalOn;
+    els.rotateOut.textContent = settings.manualDeg ? ("+" + settings.manualDeg + "°") : "";
+    els.rotateResetBtn.hidden = !settings.manualDeg;
+    els.strengthOut.textContent = settings.strength + "%";
+    if (fsActive) els.fsModeBadge.textContent = t(fsNative ? "fsNative" : "fsImmersive");
+  }
+  function applySettingsUI() {
+    segState(els.orientSeg, "data-orient", settings.orient);
+    segState(els.modeSeg, "data-mode", settings.mode);
+    segState(els.gimbalSeg, "data-gm", settings.gimbalMode);
+    switchState(els.levelSwitch, settings.autoLevel);
+    switchState(els.gimbalSwitch, settings.gimbalOn);
+    switchState(els.gridSwitch, settings.grid);
+    els.gridOverlay.hidden = !settings.grid;
+    els.strengthRange.value = settings.strength;
+    els.shutterBtn.classList.toggle("recording", recording);
+    updateBadges();
+  }
+
+  /* ---------- layout / render ---------- */
+  function screenAngle() {
+    var a = null;
+    if (window.screen && screen.orientation && typeof screen.orientation.angle === "number") {
+      a = screen.orientation.angle;
+    } else if (typeof window.orientation === "number") {
+      a = window.orientation;
+    }
+    if (a == null) a = window.innerWidth > window.innerHeight ? 90 : 0;
+    return ((Math.round(a / 90) * 90) % 360 + 360) % 360;
+  }
+  function layoutFrame(theta) {
+    var sw = els.stage.clientWidth, sh = els.stage.clientHeight;
+    if (!sw || !sh) return;
+    var aspect = settings.orient === "portrait" ? 9 / 16 : 16 / 9;
+    var size = LevelMath.frameSize(sw, sh, aspect);
+    var scale = LevelMath.fitScale(sw, sh, size.w, size.h, theta);
+    els.frameWrap.style.width = size.w + "px";
+    els.frameWrap.style.height = size.h + "px";
+    els.frameWrap.style.transform =
+      "translate(-50%,-50%) rotate(" + theta + "deg) scale(" + scale + ")";
+  }
+  function syncCanvasDims() {
+    if (recording) return; /* dimensions never change mid-recording */
+    var v = els.srcVideo;
+    var dims = LevelMath.outputDims(settings.orient, v.videoWidth || 0, v.videoHeight || 0);
+    if (els.viewCanvas.width !== dims.w || els.viewCanvas.height !== dims.h) {
+      els.viewCanvas.width = dims.w;
+      els.viewCanvas.height = dims.h;
+    }
+  }
+  var lastFrameT = performance.now();
+  function render(now) {
+    requestAnimationFrame(render);
+    var dt = Math.min(0.1, Math.max(0.001, (now - lastFrameT) / 1000));
+    lastFrameT = now;
+    /* Smooth the unwrapped residual (continuity preserved). */
+    var k = 1 - Math.exp(-dt / 0.04);
+    residualSmooth += (residual - residualSmooth) * k;
+    var theta = LevelMath.frameRotation(residualSmooth, settings.autoLevel, sensorOk);
+    layoutFrame(theta);
+
+    var g = GimbalMath.step(gimbal, {
+      on: settings.gimbalOn, mode: settings.gimbalMode,
+      strength01: settings.strength / 100,
+      hasSensor: sensorOk, yaw: lastYaw, pitch: lastPitch,
+      joyX: joyX, joyY: joyY
+    }, dt);
+    els.offsetDot.style.left = (50 + g.ox * 42) + "%";
+    els.offsetDot.style.top = (50 + g.oy * 42) + "%";
+
+    var tiltDisp = LevelMath.wrap180(residualSmooth);
+    els.tiltTxt.textContent = (sensorOk ? tiltDisp.toFixed(1) + "°" : "—");
+    var distLevel = Math.abs(((tiltDisp % 90) + 90) % 90);
+    distLevel = Math.min(distLevel, 90 - distLevel);
+    els.horizonLine.classList.toggle("level",
+      sensorOk && settings.autoLevel && distLevel <= 1);
+
+    var v = els.srcVideo;
+    if (!stream || v.readyState < 2 || !v.videoWidth) return;
+    syncCanvasDims();
+    var w = els.viewCanvas.width, h = els.viewCanvas.height;
+    var mirror = settings.facing === "user";
+    var correction = LevelMath.imageCorrection(
+      residualSmooth, settings.autoLevel, sensorOk, mirror, settings.manualDeg);
+    var marginX = settings.gimbalOn ? w * 0.07 : 0;
+    var marginY = settings.gimbalOn ? h * 0.07 : 0;
+    var s = LevelMath.coverScale(w, h, v.videoWidth, v.videoHeight,
+      correction, marginX, marginY);
+    ctx.save();
+    ctx.fillStyle = "#000";
+    ctx.fillRect(0, 0, w, h);
+    ctx.translate(w / 2 + g.ox * marginX, h / 2 + g.oy * marginY);
+    ctx.rotate(LevelMath.rad(correction));
+    ctx.scale(mirror ? -s : s, s);
+    ctx.drawImage(v, -v.videoWidth / 2, -v.videoHeight / 2);
+    ctx.restore();
+  }
+
+  /* ---------- sensor ---------- */
+  function onOrientation(e) {
+    if (e.beta == null || e.gamma == null) return;
+    if (!sensorOk) {
+      sensorOk = true; sensorState = "on"; applyLang();
+    }
+    var phi = LevelMath.phiFromBetaGamma(e.beta, e.gamma);
+    residual = LevelMath.updateResidual(residualState, phi, screenAngle());
+    var yp = LevelMath.yawPitch(e.alpha, e.beta, e.gamma, settings.facing);
+    lastYaw = yp.yaw; lastPitch = yp.pitch;
+  }
+  function enableSensor() {
+    if (typeof DeviceOrientationEvent === "undefined") {
+      sensorState = "unsupported"; applyLang(); return;
+    }
+    function listen() {
+      window.addEventListener("deviceorientation", onOrientation);
+      /* If no event arrives, say so plainly instead of faking movement. */
+      setTimeout(function () {
+        if (!sensorOk && sensorState !== "denied") {
+          sensorState = "unsupported"; applyLang();
+        }
+      }, 2500);
+    }
+    if (typeof DeviceOrientationEvent.requestPermission === "function") {
+      DeviceOrientationEvent.requestPermission().then(function (res) {
+        if (res === "granted") listen();
+        else { sensorState = "denied"; applyLang(); }
+      }).catch(function () { sensorState = "denied"; applyLang(); });
+    } else {
+      listen();
+    }
+  }
+
+  /* ---------- camera ---------- */
+  function stopTracks(s) {
+    if (s) s.getTracks().forEach(function (tr) { tr.stop(); });
+  }
+  function camErrorKey(err) {
+    var n = err && err.name;
+    if (n === "NotAllowedError" || n === "SecurityError") return "camDenied";
+    if (n === "NotFoundError" || n === "OverconstrainedError") return "camNone";
+    if (n === "NotReadableError" || n === "AbortError") return "camBusy";
+    return "camError";
+  }
+  function startCamera() {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      setIdleMsg("camNone"); setStatus("camNone"); return;
+    }
+    setIdleMsg("camStarting"); setStatus("camStarting");
+    stopTracks(stream); stream = null;
+    navigator.mediaDevices.getUserMedia({
+      video: {
+        facingMode: { ideal: settings.facing },
+        width: { ideal: 1920 }, height: { ideal: 1080 }
+      },
+      audio: false
+    }).then(function (s) {
+      stream = s;
+      els.srcVideo.srcObject = s;
+      els.idleCard.hidden = true;
+      setStatus("camOn");
+      syncCanvasDims();
+      updateZoomUI();
+    }).catch(function (err) {
+      els.idleCard.hidden = false;
+      setIdleMsg(camErrorKey(err)); setStatus(camErrorKey(err));
+    });
+  }
+  function stopCamera() {
+    if (recording) stopRecording();
+    stopTracks(stream); stream = null;
+    stopTracks(micStream); micStream = null;
+    els.srcVideo.srcObject = null;
+    torchOn = false;
+    els.idleCard.hidden = false;
+    setIdleMsg(null); setStatus("camStopped");
+  }
+  function videoTrack() {
+    return stream ? stream.getVideoTracks()[0] : null;
+  }
+  function updateZoomUI() {
+    var tr = videoTrack();
+    var caps = tr && tr.getCapabilities ? tr.getCapabilities() : null;
+    if (caps && caps.zoom && caps.zoom.max > caps.zoom.min) {
+      els.zoomRow.hidden = false;
+      els.zoomRange.min = caps.zoom.min;
+      els.zoomRange.max = caps.zoom.max;
+      els.zoomRange.step = caps.zoom.step || 0.1;
+      var cur = tr.getSettings && tr.getSettings().zoom;
+      els.zoomRange.value = cur || caps.zoom.min;
+      els.zoomOut.textContent = Number(els.zoomRange.value).toFixed(1) + "×";
+    } else {
+      els.zoomRow.hidden = true;
+    }
+  }
+
+  /* ---------- capture / save ---------- */
+  function stamp() {
+    var d = new Date(), p = function (n) { return String(n).padStart(2, "0"); };
+    return d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate()) + "-" +
+      p(d.getHours()) + p(d.getMinutes()) + p(d.getSeconds());
+  }
+  function captureName(kind, ext) {
+    var orient = settings.orient;
+    if (settings.lang === "zh") {
+      return (orient === "portrait" ? "直式" : "橫式") +
+        (kind === "photo" ? "照片-" : "影片-") + stamp() + "." + ext;
+    }
+    return orient + "-" + kind + "-" + stamp() + "." + ext;
+  }
+  function showCapture(blob, name, kind) {
+    if (captureUrl) URL.revokeObjectURL(captureUrl);
+    capture = { blob: blob, name: name, kind: kind };
+    captureUrl = URL.createObjectURL(blob);
+    els.capturePanel.hidden = false;
+    els.captureName.textContent = name;
+    if (kind === "photo") {
+      els.captureImg.src = captureUrl; els.captureImg.hidden = false;
+      els.captureVideo.hidden = true;
+    } else {
+      els.captureVideo.src = captureUrl; els.captureVideo.hidden = false;
+      els.captureImg.hidden = true;
+    }
+    setStatus(kind === "photo" ? "photoSaved" : "recSaved");
+  }
+  function takePhoto() {
+    if (!stream) { setStatus("camNeedStart"); return; }
+    els.viewCanvas.toBlob(function (blob) {
+      if (blob) showCapture(blob, captureName("photo", "jpg"), "photo");
+    }, "image/jpeg", 0.92);
+  }
+  function ensureMic() {
+    if (micStream && micStream.getAudioTracks().length) {
+      return Promise.resolve(micStream.getAudioTracks()[0]);
+    }
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      setStatus("micDenied"); return Promise.resolve(null);
+    }
+    return navigator.mediaDevices.getUserMedia({ audio: true, video: false })
+      .then(function (s) { micStream = s; return s.getAudioTracks()[0] || null; })
+      .catch(function () { setStatus("micDenied"); return null; });
+  }
+  function pickMime() {
+    if (typeof MediaRecorder === "undefined") return null;
+    var candidates = [
+      "video/mp4;codecs=avc1,mp4a.40.2", "video/mp4",
+      "video/webm;codecs=vp9,opus", "video/webm"
+    ];
+    for (var i = 0; i < candidates.length; i++) {
+      if (MediaRecorder.isTypeSupported(candidates[i])) return candidates[i];
+    }
+    return "";
+  }
+  function setRecordingUI() {
+    var lock = recording;
+    els.orientSeg.querySelectorAll("button").forEach(function (b) { b.disabled = lock; });
+    els.modeSeg.querySelectorAll("button").forEach(function (b) { b.disabled = lock; });
+    els.switchBtn.disabled = lock;
+    els.recordLockNote.hidden = !lock;
+    els.recBadge.hidden = !lock;
+    els.shutterBtn.classList.toggle("recording", lock);
+  }
+  function startRecording() {
+    if (!stream) { setStatus("camNeedStart"); return; }
+    var mime = pickMime();
+    if (mime == null || !els.viewCanvas.captureStream) {
+      setStatus("recUnsupported"); return;
+    }
+    ensureMic().then(function (micTrack) {
+      var cs = els.viewCanvas.captureStream(30);
+      if (micTrack) cs.addTrack(micTrack);
+      var opts = { videoBitsPerSecond: 12000000 };
+      if (mime) opts.mimeType = mime;
+      try { recorder = new MediaRecorder(cs, opts); }
+      catch (e) { setStatus("recUnsupported"); return; }
+      recChunks = [];
+      recorder.ondataavailable = function (e) {
+        if (e.data && e.data.size) recChunks.push(e.data);
+      };
+      recorder.onstop = function () {
+        var type = (recorder && recorder.mimeType) || mime || "video/webm";
+        var ext = type.indexOf("mp4") >= 0 ? "mp4" : "webm";
+        var blob = new Blob(recChunks, { type: type });
+        recording = false; setRecordingUI();
+        clearInterval(recTimer);
+        showCapture(blob, captureName("video", ext), "video");
+      };
+      recorder.start(250);
+      recording = true; recStart = Date.now(); setRecordingUI();
+      setStatus("recording");
+      recTimer = setInterval(function () {
+        var s = Math.floor((Date.now() - recStart) / 1000);
+        els.recTime.textContent =
+          String(Math.floor(s / 60)).padStart(2, "0") + ":" +
+          String(s % 60).padStart(2, "0");
+      }, 250);
+    });
+  }
+  function stopRecording() {
+    if (recorder && recorder.state !== "inactive") recorder.stop();
+  }
+  function shareCapture() {
+    if (!capture) return;
+    var file = new File([capture.blob], capture.name, { type: capture.blob.type });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      setStatus("shareOpening");
+      navigator.share({ files: [file], title: capture.name })
+        .then(function () { setStatus("shareDone"); })
+        .catch(function (err) {
+          setStatus(err && err.name === "AbortError" ? "shareCancelled" : "shareFailed");
+        });
+    } else {
+      downloadCapture();
+    }
+  }
+  function downloadCapture() {
+    if (!capture) return;
+    var a = document.createElement("a");
+    a.href = captureUrl; a.download = capture.name;
+    document.body.appendChild(a); a.click(); a.remove();
+    setStatus("downloadStarted");
+  }
+
+  /* ---------- full screen ---------- */
+  function showOverlay() {
+    document.body.classList.remove("overlay-hidden");
+    resetFsTimer();
+  }
+  function resetFsTimer() {
+    clearTimeout(fsTimer);
+    if (!fsActive) return;
+    fsTimer = setTimeout(function () {
+      if (fsActive && !joyHeld && els.idleCard.hidden) {
+        document.body.classList.add("overlay-hidden");
+      }
+    }, 3000);
+  }
+  function enterFs() {
+    if (fsActive) return;
+    savedScrollY = window.scrollY || 0;
+    function engage(native) {
+      fsActive = true; fsNative = native;
+      document.body.classList.add("fs");
+      els.exitFsBtn.hidden = false;
+      els.fsModeBadge.hidden = false;
+      updateBadges(); showOverlay();
+    }
+    if (els.app.requestFullscreen) {
+      var p;
+      try { p = els.app.requestFullscreen(); } catch (e) { p = null; }
+      if (p && p.then) {
+        p.then(function () { engage(!!document.fullscreenElement); })
+         .catch(function () { engage(false); });
+        return;
+      }
+      engage(!!document.fullscreenElement);
+    } else {
+      engage(false); /* immersive fallback: fills the app viewport */
+    }
+  }
+  function exitFs() {
+    if (!fsActive) return;
+    fsActive = false;
+    clearTimeout(fsTimer);
+    document.body.classList.remove("fs", "overlay-hidden");
+    els.exitFsBtn.hidden = true;
+    els.fsModeBadge.hidden = true;
+    if (document.fullscreenElement && document.exitFullscreen) {
+      document.exitFullscreen().catch(function () {});
+    }
+    window.scrollTo(0, savedScrollY);
+  }
+  document.addEventListener("fullscreenchange", function () {
+    if (fsActive && fsNative && !document.fullscreenElement) exitFs();
+  });
+  var lastTapT = 0, tapTimer = null;
+  els.stage.addEventListener("pointerup", function (e) {
+    if (e.target.closest("button, #joystickWrap, #idleCard")) return;
+    var now = Date.now();
+    if (now - lastTapT < 350) {
+      lastTapT = 0; clearTimeout(tapTimer);
+      if (fsActive) exitFs(); else enterFs();
+    } else {
+      lastTapT = now;
+      tapTimer = setTimeout(function () {
+        if (fsActive) {
+          if (document.body.classList.contains("overlay-hidden")) showOverlay();
+          else document.body.classList.add("overlay-hidden");
+        }
+      }, 360);
+    }
+  });
+  document.addEventListener("pointerdown", function () {
+    if (fsActive && !document.body.classList.contains("overlay-hidden")) resetFsTimer();
+  });
+
+  /* ---------- controls ---------- */
+  els.langBtn.addEventListener("click", function () {
+    settings.lang = settings.lang === "zh" ? "en" : "zh";
+    saveSettings(); applyLang();
+  });
+  els.helpBtn.addEventListener("click", function () { els.helpWrap.hidden = false; });
+  els.helpClose.addEventListener("click", function () { els.helpWrap.hidden = true; });
+  els.helpWrap.addEventListener("click", function (e) {
+    if (e.target === els.helpWrap) els.helpWrap.hidden = true;
+  });
+  els.fontSeg.addEventListener("click", function (e) {
+    var b = e.target.closest("button"); if (!b) return;
+    settings.font = b.getAttribute("data-fs");
+    saveSettings(); applyFont();
+  });
+  els.orientSeg.addEventListener("click", function (e) {
+    var b = e.target.closest("button"); if (!b || recording) return;
+    settings.orient = b.getAttribute("data-orient");
+    saveSettings(); applySettingsUI(); syncCanvasDims();
+  });
+  els.modeSeg.addEventListener("click", function (e) {
+    var b = e.target.closest("button"); if (!b || recording) return;
+    settings.mode = b.getAttribute("data-mode");
+    saveSettings(); applySettingsUI();
+  });
+  els.gimbalSeg.addEventListener("click", function (e) {
+    var b = e.target.closest("button"); if (!b) return;
+    settings.gimbalMode = b.getAttribute("data-gm");
+    if (settings.gimbalMode === "lock") GimbalMath.recenter(gimbal, lastYaw, lastPitch);
+    saveSettings(); applySettingsUI();
+  });
+  function bindSwitch(el, key, after) {
+    el.addEventListener("click", function () {
+      settings[key] = !settings[key];
+      saveSettings(); applySettingsUI();
+      if (after) after();
+    });
+  }
+  bindSwitch(els.levelSwitch, "autoLevel");
+  bindSwitch(els.gimbalSwitch, "gimbalOn", function () {
+    if (settings.gimbalOn) GimbalMath.recenter(gimbal, lastYaw, lastPitch);
+  });
+  bindSwitch(els.gridSwitch, "grid");
+  els.strengthRange.addEventListener("input", function () {
+    settings.strength = Number(els.strengthRange.value);
+    saveSettings(); updateBadges();
+  });
+  els.sensorBtn.addEventListener("click", enableSensor);
+  els.sensorBtnIdle.addEventListener("click", enableSensor);
+  els.startBtn.addEventListener("click", startCamera);
+  els.stopBtn.addEventListener("click", stopCamera);
+  els.switchBtn.addEventListener("click", function () {
+    if (recording) return;
+    settings.facing = settings.facing === "user" ? "environment" : "user";
+    saveSettings();
+    setStatus(settings.facing === "user" ? "frontCam" : "rearCam");
+    if (stream) startCamera();
+  });
+  els.shutterBtn.addEventListener("click", function () {
+    if (settings.mode === "photo") takePhoto();
+    else if (recording) stopRecording();
+    else startRecording();
+  });
+  els.settingsBtn.addEventListener("click", function () {
+    els.settingsPanel.hidden = !els.settingsPanel.hidden;
+  });
+  els.fsBtn.addEventListener("click", enterFs);
+  els.exitFsBtn.addEventListener("click", exitFs);
+  els.shareBtn.addEventListener("click", shareCapture);
+  els.downloadBtn.addEventListener("click", downloadCapture);
+  els.rotateBtn.addEventListener("click", function () {
+    settings.manualDeg = (settings.manualDeg + 90) % 360;
+    saveSettings(); updateBadges();
+  });
+  els.rotateResetBtn.addEventListener("click", function () {
+    settings.manualDeg = 0; saveSettings(); updateBadges();
+  });
+  els.torchBtn.addEventListener("click", function () {
+    var tr = videoTrack();
+    var caps = tr && tr.getCapabilities ? tr.getCapabilities() : null;
+    if (!tr || !caps || !caps.torch) { setStatus("torchUnsupported"); return; }
+    torchOn = !torchOn;
+    tr.applyConstraints({ advanced: [{ torch: torchOn }] })
+      .then(function () { setStatus(torchOn ? "torchOn" : "torchOff"); })
+      .catch(function () { torchOn = false; setStatus("torchUnsupported"); });
+  });
+  els.zoomRange.addEventListener("input", function () {
+    var tr = videoTrack(); if (!tr) return;
+    var val = Number(els.zoomRange.value);
+    els.zoomOut.textContent = val.toFixed(1) + "×";
+    tr.applyConstraints({ advanced: [{ zoom: val }] })
+      .catch(function () { setStatus("zoomUnsupported"); });
+  });
+  els.recenterBtn.addEventListener("click", function () {
+    GimbalMath.recenter(gimbal, lastYaw, lastPitch);
+  });
+
+  /* Joystick: drag = pan/tilt velocity, release = hold position. */
+  var joyPointer = null;
+  function joyUpdate(e) {
+    var r = els.joystick.getBoundingClientRect();
+    var dx = (e.clientX - (r.left + r.width / 2)) / (r.width / 2);
+    var dy = (e.clientY - (r.top + r.height / 2)) / (r.height / 2);
+    var m = Math.hypot(dx, dy);
+    if (m > 1) { dx /= m; dy /= m; }
+    joyX = dx; joyY = dy;
+    els.joyKnob.style.transform =
+      "translate(calc(-50% + " + dx * 26 + "px), calc(-50% + " + dy * 26 + "px))";
+  }
+  function joyEnd() {
+    joyPointer = null; joyHeld = false; joyX = 0; joyY = 0;
+    els.joyKnob.style.transform = "translate(-50%,-50%)";
+    resetFsTimer();
+  }
+  els.joystick.addEventListener("pointerdown", function (e) {
+    joyPointer = e.pointerId; joyHeld = true;
+    els.joystick.setPointerCapture(e.pointerId);
+    joyUpdate(e); e.preventDefault();
+  });
+  els.joystick.addEventListener("pointermove", function (e) {
+    if (e.pointerId === joyPointer) joyUpdate(e);
+  });
+  els.joystick.addEventListener("pointerup", joyEnd);
+  els.joystick.addEventListener("pointercancel", joyEnd);
+
+  window.addEventListener("resize", function () { /* render loop re-fits */ });
+  window.addEventListener("beforeunload", function () {
+    stopTracks(stream); stopTracks(micStream);
+  });
+
+  /* ---------- service worker (own-prefix cleanup in sw.js) ---------- */
+  if ("serviceWorker" in navigator &&
+      (location.protocol === "https:" || location.hostname === "localhost")) {
+    var hadController = !!navigator.serviceWorker.controller;
+    navigator.serviceWorker.addEventListener("controllerchange", function () {
+      if (!hadController) return; /* first install: never reload */
+      try {
+        if (sessionStorage.getItem(RELOAD_FLAG)) return;
+        sessionStorage.setItem(RELOAD_FLAG, "1");
+      } catch (e) { return; }
+      location.reload();
+    });
+    navigator.serviceWorker.register("sw.js").then(function (reg) {
+      if (reg.update) reg.update();
+    }).catch(function () {});
+  }
+
+  applyFont();
+  applySettingsUI();
+  applyLang();
+  setStatus(null);
+  requestAnimationFrame(render);
+}
+
+if (typeof document !== "undefined") {
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", initApp);
+  } else {
+    initApp();
+  }
+}
