@@ -11525,7 +11525,7 @@ Error generating stack: ` + x.message + `
 
   // src/App.tsx
   var jsx_runtime = __toESM(require_jsx_runtime());
-  var VERSION = "v20261231b";
+  var VERSION = "v20261231c";
   var STORE_KEY = "orientation-lock-camera:v2";
   var STR = {
     zh: {
@@ -11553,7 +11553,7 @@ Error generating stack: ` + x.message + `
       sensorOn: "水平感應器：開",
       sensorDenied: "水平感應器被拒絕：改用畫面方向保持直立，可用「方向校正」微調。",
       sensorUnavailable: "無水平感應器數據：改用畫面方向保持直立，可用「方向校正」微調。",
-      sensorUnknown: "水平感應器未啟用",
+      sensorUnknown: "水平感應器未啟用：撳「啟用水平感應器」並允許，取景框先會跟住水平移動。",
       camDenied: "相機權限被拒絕。請在系統設定容許相機，再按再試。",
       camNone: "找不到相機。",
       camError: "相機開啟失敗",
@@ -11585,7 +11585,7 @@ Error generating stack: ` + x.message + `
       helpBody: [
         "先揀直式 9:16 或橫式 16:9。Viewfinder 個框、影出嚟嘅相同影片，全部鎖定你揀嘅方向；電話點拎、轉得幾快、錄影中途轉向，都唔會改變。",
         "全螢幕：撳取景框左下角「全螢幕」掣或雙擊取景框進入，撳「退出全螢幕」或再雙擊退出；單擊取景框顯示／隱藏控制，控制約 3 秒無操作會自動隱藏，但退出掣會保留細細粒、隨時撳得到。裝置支援時會用原生全螢幕；唔支援嗰陣（例如 iPhone Safari）會自動改用 app 內沉浸模式填滿成個 app 畫面，個掣唔會無反應，畫面頂部會標明用緊原生定沉浸。限制要講明：喺 iPhone Safari 同主畫面 app 入面，頁面藏唔到電話狀態列，沉浸模式只能填滿頁面控制到嘅全部範圍。全螢幕時取景框會盡量放大、貼住畫面限制邊，但保持你揀嘅 9:16／16:9，唔拉伸、唔額外裁切嚟填滿，比例同螢幕唔同時只會有黑邊；水平旋轉、雲台、影相錄影同平時完全一樣，入／出全螢幕唔會重開鏡頭、唔會中斷錄影，退出後回復原本版面。",
-        "取景框本身會即時跟隨水平線：電話傾斜幾多度，成個框（邊框、角標、徽章、格線、地平線）就即時反向旋轉幾多度，框邊時刻同真地平線平行，好似雲台鎖住個框浮喺螢幕；傾斜過 45° 去到 90° 甚至反轉，個框都係同一個方向連續咁轉，唔會突然反方向跳。開咗 iPhone 方向鎖定、螢幕保持直式嗰陣，個框會喺直式螢幕上繼續轉過 45° 向 90°，同時自動縮細確保唔出界，徽章同格線跟住一齊轉；無鎖定、螢幕跟住轉橫嗰陣，個框嘅實際方向一樣連續，唔會跳。框入面畫面同影出嚟嘅相同影片，地平線一樣保持水平，唔會雙重修正；傾斜角度愈大，中央裁切愈多、視野愈窄，呢個係保持水平嘅代價。需要容許「動作與方向」感應器；未批權限或無感應器時，取景框會跟隨螢幕方向並明講，唔會假郁。關閉「自動水平」時，取景框同畫面完全跟隨電話、唔做水平修正（方向鎖定下打橫拎，畫面會打側），水平線會顯示傾斜角度。另有「方向校正 +90°」按鈕手動修正。",
+        "取景框本身會即時跟隨水平線：電話傾斜幾多度，成個框（邊框、角標、徽章、格線、地平線）就即時反向旋轉幾多度，框邊時刻同真地平線平行，好似雲台鎖住個框浮喺螢幕；傾斜過 45° 去到 90° 甚至反轉，個框都係同一個方向連續咁轉，唔會突然反方向跳。開咗 iPhone 方向鎖定、螢幕保持直式嗰陣，個框會喺直式螢幕上繼續轉過 45° 向 90°，同時自動縮細確保唔出界，徽章同格線跟住一齊轉；無鎖定、螢幕跟住轉橫嗰陣，個框嘅實際方向一樣連續，唔會跳。框入面畫面同影出嚟嘅相同影片，地平線一樣保持水平，唔會雙重修正；傾斜角度愈大，中央裁切愈多、視野愈窄，呢個係保持水平嘅代價。需要容許「動作與方向」感應器：撳「開啟相機」時會一併要求，取景框右下角亦有「啟用水平感應器」掣；未批權限或無感應器時，取景框會跟隨螢幕方向並明講，唔會假郁。關閉「自動水平」時，取景框同畫面完全跟隨電話、唔做水平修正（方向鎖定下打橫拎，畫面會打側），水平線會顯示傾斜角度。另有「方向校正 +90°」按鈕手動修正。",
         "模擬雲台係數碼雲台：開啟時會裁切中央約 86% 畫面（強度愈高裁切愈多，視野愈窄），預留邊距即時移動裁切窗，抵消左右搖同上下俯仰。鎖定模式盡量保持原方向，超出邊距（約 ±4–6°）後畫面會跟隨電話，唔會黑邊或跳格；跟隨模式畫面會平滑咁追隨電話轉向，好似真雲台；FPV 模式唔做左右／俯仰平滑，但地平線鎖定仍然生效。虛擬搖桿可手動平移／俯仰（錄影中都用得），放手即停並保持位置，「回中」重設方向同手動偏移。框內小圓點顯示裁切窗即時位置。",
         "雲台限制要講明：只係數碼裁切，修正範圍只限預留邊距（約 ±4–6°），開啟時視野較窄；行路嘅上下彈跳同位移震動唔可以完全消除；感應器有延遲，極快嘅震動仍然會見到。無動作感應權限時雲台穩定唔會運作並會明講，但搖桿仍可手動移動畫面。",
         "取景係中央裁切：當電話方向同你揀嘅方向唔同（例如打橫拎電話影直式），視野會窄啲，呢個係鎖定方向嘅代價。",
@@ -11642,7 +11642,7 @@ Error generating stack: ` + x.message + `
       sensorOn: "Level sensor: on",
       sensorDenied: "Level sensor denied: using screen orientation to stay upright; use Rotate correction if needed.",
       sensorUnavailable: "No level sensor data: using screen orientation to stay upright; use Rotate correction if needed.",
-      sensorUnknown: "Level sensor not enabled",
+      sensorUnknown: "Level sensor not enabled: tap “Enable level sensor” and allow access so the viewfinder can move with the horizon.",
       camDenied: "Camera permission denied. Allow camera in system settings, then retry.",
       camNone: "No camera found.",
       camError: "Could not start camera",
@@ -11674,7 +11674,7 @@ Error generating stack: ` + x.message + `
       helpBody: [
         "Pick Portrait 9:16 or Landscape 16:9 first. The viewfinder frame, photos and videos all stay locked to your choice — however you hold or flip the phone, even mid-recording, it never changes.",
         "Full screen: tap the Full screen button at the viewfinder's lower-left or double-tap the viewfinder to enter; tap Exit full screen or double-tap again to leave. A single tap shows/hides the controls, which auto-hide after about 3 seconds without interaction — the exit pill always stays small but tappable. Where the device supports it, native full screen is used; where it does not (for example iPhone Safari) it automatically falls back to an in-app immersive mode filling the whole app viewport, so the button never does nothing, and a badge at the top says which mode is active. The limit, plainly: in iPhone Safari and the Home Screen app the page cannot hide the phone status bar; immersive mode fills everything the page controls. In full screen the frame grows as large as possible and touches the limiting screen edges, but keeps your chosen 9:16 / 16:9 — never stretched, never cropped beyond the chosen frame to fill; where the aspect differs from the screen there is letterbox only. Levelling, gimbal, photo and video behave exactly as in normal mode, entering/leaving never restarts the camera or interrupts recording, and exiting restores the previous layout.",
-        "The viewfinder frame itself moves with the horizon in real time: tilt the phone and the whole frame (border, corner marks, badge, grid, horizon line) counter-rotates by the same amount, so the frame edges stay parallel to the real horizon like a gimbal-locked frame floating on screen. The rotation is continuous past 45° to 90° and beyond — the frame keeps turning the same way and never suddenly flips to the opposite tilt. With iPhone rotation lock on and the screen staying portrait, the frame keeps counter-rotating past 45° toward 90° on the portrait screen, shrinking to fit, with the badge and grid rotating with it; with rotation lock off and the screen turning landscape, the frame's physical orientation stays continuous across the page rotation with no jump. The preview, photos and videos stay level too, with no double correction; the larger the tilt, the more centre crop and the narrower the field of view — that is the cost of staying level. This needs motion/orientation sensor permission; without it the frame stays screen-aligned and says so plainly — no fake movement. With Auto-level off, the frame and image follow the phone exactly with no levelling (held sideways under rotation lock, the image is sideways) and the horizon line shows the tilt. A Rotate correction +90° button is the manual fallback.",
+        "The viewfinder frame itself moves with the horizon in real time: tilt the phone and the whole frame (border, corner marks, badge, grid, horizon line) counter-rotates by the same amount, so the frame edges stay parallel to the real horizon like a gimbal-locked frame floating on screen. The rotation is continuous past 45° to 90° and beyond — the frame keeps turning the same way and never suddenly flips to the opposite tilt. With iPhone rotation lock on and the screen staying portrait, the frame keeps counter-rotating past 45° toward 90° on the portrait screen, shrinking to fit, with the badge and grid rotating with it; with rotation lock off and the screen turning landscape, the frame's physical orientation stays continuous across the page rotation with no jump. The preview, photos and videos stay level too, with no double correction; the larger the tilt, the more centre crop and the narrower the field of view — that is the cost of staying level. This needs motion/orientation sensor permission: starting the camera asks for it, and an “Enable level sensor” button sits at the viewfinder’s bottom-right until granted; without it the frame stays screen-aligned and says so plainly — no fake movement. With Auto-level off, the frame and image follow the phone exactly with no levelling (held sideways under rotation lock, the image is sideways) and the horizon line shows the tilt. A Rotate correction +90° button is the manual fallback.",
         "The simulated gimbal is digital: when on, it crops to roughly the central 86% of the frame (stronger = more crop, narrower field of view) and shifts the crop window inside the reserved margin in real time to counter pan and tilt. Lock mode holds the reference direction; beyond the margin (about ±4–6°) the view follows the phone with no black edges or jumps. Follow mode glides after the phone like a real gimbal. FPV mode does no pan/tilt smoothing, but horizon lock still applies. The virtual joystick pans/tilts manually (including while recording), holds position on release, and Recenter resets the reference direction and manual offset. The dot inside the frame shows the crop window position in real time.",
         "Gimbal limits, plainly: it is a digital crop only, correction is limited to the reserved margin (about ±4–6°), and the field of view is narrower when on. Walking bounce and translation shake cannot be fully removed, and sensor latency means very fast shakes still show. Without motion permission, stabilization does not run and says so, but the joystick still moves the view manually.",
         "Framing is a centre crop: when the phone's orientation differs from your chosen one (e.g. holding the phone landscape for a portrait shot), the field of view is narrower. That is the cost of locking the orientation.",
@@ -11810,6 +11810,7 @@ Error generating stack: ` + x.message + `
     const overlayTimerRef = import_react3.useRef(null);
     const joyActiveRef = import_react3.useRef(false);
     const camStatusRef = import_react3.useRef("idle");
+    const sensorStatusRef = import_react3.useRef("unknown");
     const lastTapRef = import_react3.useRef(0);
     const singleTapTimerRef = import_react3.useRef(null);
     const settingsRef = import_react3.useRef({ orient, facing, autoLevel, manual, gimbalOn, gimbalMode, gimbalStrength });
@@ -11817,6 +11818,7 @@ Error generating stack: ` + x.message + `
     frameBoxRef.current = frameBox;
     joyRef.current = joy;
     fsModeRef.current = fsMode;
+    sensorStatusRef.current = sensorStatus;
     fsRef.current = isFs;
     overlayVisibleRef.current = overlayVisible;
     camStatusRef.current = camStatus;
@@ -11881,7 +11883,10 @@ Error generating stack: ` + x.message + `
       };
       window.addEventListener("deviceorientation", onOrient);
       const timer = window.setTimeout(() => {
-        setSensorStatus((s) => s === "unknown" ? "unavailable" : s);
+        const needsPermission = typeof window.DeviceOrientationEvent?.requestPermission === "function";
+        if (!needsPermission) {
+          setSensorStatus((s) => s === "unknown" ? "unavailable" : s);
+        }
       }, 2500);
       return () => {
         window.removeEventListener("deviceorientation", onOrient);
@@ -12008,6 +12013,10 @@ Error generating stack: ` + x.message + `
       micRef.current = null;
     }, []);
     const startCamera = import_react3.useCallback(async (face) => {
+      const needsPermission = typeof window.DeviceOrientationEvent?.requestPermission === "function";
+      if (needsPermission && (sensorStatusRef.current === "unknown" || sensorStatusRef.current === "unavailable")) {
+        await requestSensor();
+      }
       setCamStatus("requesting");
       setCamError("");
       try {
@@ -12052,7 +12061,7 @@ Error generating stack: ` + x.message + `
           setCamError(err instanceof Error ? err.message : String(err));
         }
       }
-    }, [stopTracks]);
+    }, [stopTracks, requestSensor]);
     const stopCamera = import_react3.useCallback(() => {
       stopTracks();
       if (videoRef.current)
@@ -12371,6 +12380,7 @@ Error generating stack: ` + x.message + `
     const gimbalModeLabel = gimbalMode === "lock" ? t.lockMode : gimbalMode === "follow" ? t.followMode : t.fpvMode;
     const cropPct = Math.round(cropFractionForStrength(gimbalStrength / 100) * 100);
     const sensorNeedsButton = sensorStatus === "denied" || sensorStatus === "unavailable" || sensorStatus === "unknown" && typeof window.DeviceOrientationEvent?.requestPermission === "function";
+    const sensorPillVisible = sensorStatus !== "granted" && typeof window.DeviceOrientationEvent?.requestPermission === "function";
     const chip = (active) => `flex items-center gap-1.5 rounded-full border px-3 py-2 text-sm font-medium ${active ? "border-[var(--accent)] bg-[var(--accent)] text-[var(--on-accent)]" : "border-[var(--border)] bg-[var(--surface)] text-[var(--text)]"} disabled:opacity-40`;
     const seg = (active) => `flex items-center justify-center gap-2 rounded-xl border font-semibold ${active ? "border-[var(--accent)] bg-[var(--accent)] text-[var(--on-accent)]" : "border-[var(--border)] bg-[var(--surface)] text-[var(--text)]"} disabled:opacity-40`;
     const corner = "pointer-events-none absolute z-10 h-7 w-7 border-[var(--accent)]";
@@ -12647,6 +12657,20 @@ Error generating stack: ` + x.message + `
                       size: 16
                     }),
                     t.fullScreen
+                  ]
+                }),
+                sensorPillVisible && /* @__PURE__ */ jsx_runtime.jsxs("button", {
+                  type: "button",
+                  onClick: (e) => {
+                    e.stopPropagation();
+                    requestSensor();
+                  },
+                  className: `absolute z-50 flex items-center gap-1.5 whitespace-nowrap rounded-full bg-[var(--accent)] px-3.5 py-2.5 text-sm font-bold text-[var(--on-accent)] shadow-[0_4px_16px_rgba(0,0,0,0.55)] ${isFs ? "left-1/2 top-[calc(env(safe-area-inset-top,0px)+60px)] -translate-x-1/2" : "bottom-3 right-3"}`,
+                  children: [
+                    /* @__PURE__ */ jsx_runtime.jsx(Gauge, {
+                      size: 16
+                    }),
+                    t.enableSensor
                   ]
                 }),
                 isFs && /* @__PURE__ */ jsx_runtime.jsxs("div", {
