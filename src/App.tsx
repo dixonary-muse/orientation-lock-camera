@@ -39,8 +39,9 @@ import {
   type OrientChoice,
 } from "./levelMath";
 
-const VERSION = "v20261231c";
+const VERSION = "v20270101a";
 const STORE_KEY = "orientation-lock-camera:v2";
+const SHARED_LANG_KEY = "dixonary-lang";
 
 type Lang = "zh" | "en";
 type Mode = "photo" | "video";
@@ -125,7 +126,7 @@ const STR = {
       "取景係中央裁切：當電話方向同你揀嘅方向唔同（例如打橫拎電話影直式），視野會窄啲，呢個係鎖定方向嘅代價。",
       "輸出尺寸：直式 1080×1920、橫式 1920×1080；鏡頭解像度較低時會按比例縮細。網頁相機嘅解像度同幀率受瀏覽器限制，未必等於原生相機。",
       "影片格式視乎裝置支援：支援 MP4 就用 MP4，否則 WebM，會喺檔案名同提示講明。儲存請用「分享／儲存」揀儲存到相簿或檔案；亦可長按預覽儲存。",
-      "設定（方向、模式、鏡頭、語言、自動水平、格線）會記住，下次開啟自動回復。相片同影片只留喺呢部裝置，唔會上載。",
+      "設定（方向、模式、鏡頭、自動水平、格線）會記住，下次開啟自動回復；語言選擇會同其他 Dixonary GitHub 小工具共用。相片同影片只留喺呢部裝置，唔會上載。",
     ],
     storageSession: "注意：呢個環境唔容許持久儲存，設定只會喺今次開啟期間記住。",
     gimbal: "模擬雲台",
@@ -214,7 +215,7 @@ const STR = {
       "Framing is a centre crop: when the phone's orientation differs from your chosen one (e.g. holding the phone landscape for a portrait shot), the field of view is narrower. That is the cost of locking the orientation.",
       "Output is 1080×1920 portrait or 1920×1080 landscape, scaled down if the camera resolution is lower. Web camera resolution and frame rate are browser-limited and may not match the native camera app.",
       "Video is MP4 where the device supports it, otherwise WebM — the filename and notice say which. Use Share / Save to save to Photos or Files, or long-press the preview.",
-      "Settings (orientation, mode, camera, language, auto-level, grid) are remembered for next time. Photos and videos stay on this device and are never uploaded.",
+      "Settings (orientation, mode, camera, auto-level, grid) are remembered for next time; the language choice is shared with the other Dixonary GitHub mini apps. Photos and videos stay on this device and are never uploaded.",
     ],
     storageSession: "Note: this environment does not allow persistent storage, so settings are remembered for this session only.",
     gimbal: "Simulated gimbal",
@@ -271,9 +272,15 @@ const DEFAULTS: Settings = {
 function loadSettings(): { settings: Settings; storageOk: boolean } {
   try {
     const raw = localStorage.getItem(STORE_KEY);
-    if (raw) return { settings: { ...DEFAULTS, ...(JSON.parse(raw) as Partial<Settings>) }, storageOk: true };
-    localStorage.setItem(STORE_KEY, JSON.stringify(DEFAULTS));
-    return { settings: DEFAULTS, storageOk: true };
+    const saved = raw ? (JSON.parse(raw) as Partial<Settings>) : {};
+    const sharedLang = localStorage.getItem(SHARED_LANG_KEY);
+    const lang: Lang = sharedLang === "zh" || sharedLang === "en"
+      ? sharedLang
+      : (saved.lang === "zh" || saved.lang === "en" ? saved.lang : DEFAULTS.lang);
+    const settings = { ...DEFAULTS, ...saved, lang };
+    localStorage.setItem(SHARED_LANG_KEY, lang);
+    if (!raw) localStorage.setItem(STORE_KEY, JSON.stringify(settings));
+    return { settings, storageOk: true };
   } catch {
     return { settings: DEFAULTS, storageOk: false };
   }
@@ -382,6 +389,7 @@ export function App() {
   // Persist settings (choice survives reopening where storage allows).
   useEffect(() => {
     try {
+      localStorage.setItem(SHARED_LANG_KEY, lang);
       localStorage.setItem(
         STORE_KEY,
         JSON.stringify({ lang, orient, mode, facing, autoLevel, grid, manual, gimbalOn, gimbalMode, gimbalStrength } satisfies Settings),
