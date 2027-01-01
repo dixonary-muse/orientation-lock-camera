@@ -2,9 +2,9 @@
 
 **▶ 開啟 App / Open the app: https://dixonary-muse.github.io/orientation-lock-camera/**
 
-揀直式 9:16 或橫式 16:9，viewfinder 框形同輸出尺寸就鎖定：電話點拎、轉得幾快、錄影中途轉向都唔會變，成個框即時跟住地平線保持水平，另有數碼模擬雲台同全螢幕。唔使安裝，手機瀏覽器直接開就用得；亦可以安裝做 PWA。版本 v20261231c。
+揀直式 9:16 或橫式 16:9，viewfinder 框形同輸出尺寸就鎖定：電話點拎、轉得幾快、錄影中途轉向都唔會變，成個框即時跟住地平線保持水平，另有數碼模擬雲台同全螢幕。唔使安裝，手機瀏覽器直接開就用得；亦可以安裝做 PWA。版本 v20270101a。
 
-Pick portrait 9:16 or landscape 16:9 and the viewfinder frame and output size stay locked: however the phone is held, however fast it flips, even rotating mid-recording, nothing changes — the whole frame counter-rotates in real time to stay level with the horizon, with a digital simulated gimbal and full screen. No installation needed; it can also be installed as a PWA. Version v20261231c.
+Pick portrait 9:16 or landscape 16:9 and the viewfinder frame and output size stay locked: however the phone is held, however fast it flips, even rotating mid-recording, nothing changes — the whole frame counter-rotates in real time to stay level with the horizon, with a digital simulated gimbal and full screen. No installation needed; it can also be installed as a PWA. Version v20270101a.
 
 呢個 GitHub 版係 Muse 版 v2026.12.31-4 嘅原樣移植：介面、版面、viewfinder、控制、文字、預設值（格線開、雲台強度 70%）同水平／雲台數學完全一樣，唔係重新實作。分別只限平台層面：PWA manifest／圖示、CSP／referrer、service worker、安全區間距、localStorage 儲存同 GitHub 版本號格式。應 Dixon 要求跟足 Muse 版，呢個 app 冇加小／中／大字體掣。
 
@@ -44,9 +44,9 @@ This GitHub version is an identical port of the Muse version v2026.12.31-4: same
 
 ## 私隱 · Privacy
 
-所有嘢都喺你部裝置處理：相機畫面、相片同影片唔會上載，呢個 app 唔連任何外部伺服器。設定只存喺瀏覽器 localStorage，key 係 `orientation-lock-camera:v2`（新 key：舊版 v20261231a 嘅設定唔會帶過嚟，預設值回復 Muse 版嘅格線開、雲台強度 70%），唔會影響同一域名嘅其他 app。
+所有嘢都喺你部裝置處理：相機畫面、相片同影片唔會上載，呢個 app 唔連任何外部伺服器。設定只存喺瀏覽器 localStorage，key 係 `orientation-lock-camera:v2`（新 key：舊版 v20261231a 嘅設定唔會帶過嚟，預設值回復 Muse 版嘅格線開、雲台強度 70%）；語言選擇另存共用 key `dixonary-lang`，同其他 Dixonary GitHub 小工具共用，其他設定唔會影響同一域名嘅其他 app。
 
-Everything is processed on your device: camera frames, photos and video are never uploaded, and this app contacts no external server. Settings live only in browser localStorage under `orientation-lock-camera:v2` (a new key: settings from the earlier v20261231a build do not carry over, so defaults return to the Muse version's grid on and gimbal strength 70%), so sibling apps on the same origin are untouched.
+Everything is processed on your device: camera frames, photos and video are never uploaded, and this app contacts no external server. Settings live only in browser localStorage under `orientation-lock-camera:v2` (a new key: settings from the earlier v20261231a build do not carry over, so defaults return to the Muse version's grid on and gimbal strength 70%); the language choice is also stored under the shared `dixonary-lang` key for the other Dixonary GitHub mini apps, while other settings leave sibling apps untouched.
 
 ## 誠實限制 · Honest limits
 
